@@ -15,6 +15,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 | 8 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `d9a1665` | [Only save a score when the grid is cleared](#8) |
 | 9 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `56eeabe` | [Shrink the bubble in motion so it can slide between bubbles](#9) |
 | 10 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `2c37515` | [Shrink the flying bubble further for sneaky shots](#10) |
+| 11 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `d55b1f7` | [Add easy/normal/hard modes with 5/6/7 colours and increasing width](#11) |
 
 ## Full prompts
 
@@ -65,3 +66,9 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 ### 10
 
 > make the bubble a little smaller still, I want to be able to make interesting shots that sneak through small gaps
+
+### 11
+
+> good, now I'd like 3 difficulty modes; easy with 5 different colours, normal, with 6, and hard with 7
+>
+> normal and hard should each be a little wider than the lower difficulty as well
