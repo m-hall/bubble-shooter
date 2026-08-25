@@ -11,6 +11,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 | 4 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `ecf9430` | [Retire exhausted colours; add a hex indicator of the pool](#4) |
 | 5 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `1206fe3` | [Remove bubbles disconnected by a new row](#5) |
 | 6 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `81fb7a2` | [Scale rows per push and miss grace to the colours remaining](#6) |
+| 7 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `9ffd258` | [Track the top 5 runs in local storage, with moves and a reset button](#7) |
 
 ## Full prompts
 
@@ -45,3 +46,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 > the number of rows added each time, should be the inverse of the number of colours remaining, plus 1
 >
 > the number of misses required to get more rows should be the number of remaining colours + 1
+
+### 7
+
+> I want to keep track of the top 5 high scores, use local storage, and keep track of the number of moves required to achieve the score. lower scores, and lower moves are better, add a reset scores button as well
