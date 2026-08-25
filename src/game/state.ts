@@ -1,0 +1,230 @@
+import {
+  BOARD_HEIGHT,
+  BOARD_WIDTH,
+  BUBBLE_RADIUS,
+  COLORS,
+  DEATH_LINE,
+  MATCH_SIZE,
+  MIN_AIM_ANGLE,
+  PROJECTILE_SPEED,
+  ROWS,
+  SHOTS_PER_ROW,
+  START_ROWS,
+  type BubbleColor,
+} from "./constants.ts";
+import {
+  cellCenter,
+  colorsInPlay,
+  colsInRow,
+  createGrid,
+  findCluster,
+  findFloating,
+  lowestBubbleY,
+  snapTarget,
+  type Cell,
+  type Grid,
+} from "./grid.ts";
+import { createRng, pick } from "./rng.ts";
+
+export interface Projectile {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  color: BubbleColor;
+}
+
+export interface Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  color: BubbleColor;
+  life: number;
+}
+
+export type Status = "aiming" | "flying" | "won" | "lost";
+
+export interface GameState {
+  grid: Grid;
+  projectile: Projectile | null;
+  current: BubbleColor;
+  next: BubbleColor;
+  particles: Particle[];
+  score: number;
+  shotsUntilNewRow: number;
+  status: Status;
+  aim: number; // radians, measured from +x axis; always pointing upward
+  rng: () => number;
+}
+
+export const LAUNCHER = { x: BOARD_WIDTH / 2, y: BOARD_HEIGHT - 40 };
+
+function randomColor(state: Pick<GameState, "grid" | "rng">): BubbleColor {
+  const available = colorsInPlay(state.grid);
+  return pick(available.length > 0 ? available : COLORS, state.rng);
+}
+
+export function createGame(seed = 1): GameState {
+  const rng = createRng(seed);
+  const grid = createGrid(ROWS);
+
+  for (let row = 0; row < START_ROWS; row++) {
+    for (let col = 0; col < colsInRow(row); col++) {
+      grid[row]![col] = { color: pick(COLORS, rng) };
+    }
+  }
+
+  const seedState = { grid, rng };
+  return {
+    grid,
+    projectile: null,
+    current: randomColor(seedState),
+    next: randomColor(seedState),
+    particles: [],
+    score: 0,
+    shotsUntilNewRow: SHOTS_PER_ROW,
+    status: "aiming",
+    aim: -Math.PI / 2,
+    rng,
+  };
+}
+
+/** Clamp the aim so the player can never shoot sideways or backwards. */
+export function setAim(state: GameState, targetX: number, targetY: number): void {
+  const angle = Math.atan2(targetY - LAUNCHER.y, targetX - LAUNCHER.x);
+  const clamped = Math.min(-MIN_AIM_ANGLE, Math.max(-Math.PI + MIN_AIM_ANGLE, angle));
+  state.aim = clamped;
+}
+
+export function shoot(state: GameState): void {
+  if (state.status !== "aiming") return;
+  state.projectile = {
+    x: LAUNCHER.x,
+    y: LAUNCHER.y,
+    vx: Math.cos(state.aim) * PROJECTILE_SPEED,
+    vy: Math.sin(state.aim) * PROJECTILE_SPEED,
+    color: state.current,
+  };
+  state.status = "flying";
+}
+
+export function step(state: GameState, dt: number): void {
+  advanceParticles(state, dt);
+  if (state.status !== "flying" || !state.projectile) return;
+
+  // Sub-step so a fast bubble can never tunnel through the pack.
+  const steps = Math.max(1, Math.ceil((PROJECTILE_SPEED * dt) / (BUBBLE_RADIUS / 2)));
+  const slice = dt / steps;
+
+  for (let i = 0; i < steps && state.projectile; i++) {
+    const p = state.projectile;
+    p.x += p.vx * slice;
+    p.y += p.vy * slice;
+
+    if (p.x < BUBBLE_RADIUS) {
+      p.x = BUBBLE_RADIUS;
+      p.vx = Math.abs(p.vx);
+    } else if (p.x > BOARD_WIDTH - BUBBLE_RADIUS) {
+      p.x = BOARD_WIDTH - BUBBLE_RADIUS;
+      p.vx = -Math.abs(p.vx);
+    }
+
+    if (p.y <= BUBBLE_RADIUS || hitsBubble(state, p)) {
+      land(state, p);
+    }
+  }
+}
+
+function hitsBubble(state: GameState, p: Projectile): boolean {
+  const threshold = (BUBBLE_RADIUS * 2 * 0.92) ** 2;
+  for (let row = 0; row < state.grid.length; row++) {
+    const cells = state.grid[row]!;
+    for (let col = 0; col < cells.length; col++) {
+      if (!cells[col]) continue;
+      const center = cellCenter(row, col);
+      if ((center.x - p.x) ** 2 + (center.y - p.y) ** 2 < threshold) return true;
+    }
+  }
+  return false;
+}
+
+function land(state: GameState, p: Projectile): void {
+  state.projectile = null;
+  state.status = "aiming";
+
+  const target = snapTarget(state.grid, p.x, p.y);
+  if (!target) {
+    state.status = "lost";
+    return;
+  }
+  state.grid[target.row]![target.col] = { color: p.color };
+
+  resolveMatches(state, target);
+
+  state.current = state.next;
+  state.next = randomColor(state);
+
+  if (--state.shotsUntilNewRow <= 0) pushNewRow(state);
+
+  if (state.grid.every((cells) => cells.every((bubble) => bubble === null))) {
+    state.status = "won";
+  } else if (lowestBubbleY(state.grid) >= DEATH_LINE) {
+    state.status = "lost";
+  }
+}
+
+function resolveMatches(state: GameState, landed: Cell): void {
+  const cluster = findCluster(state.grid, landed, true);
+  if (cluster.length < MATCH_SIZE) return;
+
+  for (const cell of cluster) removeBubble(state, cell, 0);
+  state.score += cluster.length * 10;
+
+  const floating = findFloating(state.grid);
+  for (const cell of floating) removeBubble(state, cell, 140);
+  state.score += floating.length * 25;
+}
+
+function removeBubble(state: GameState, cell: Cell, drift: number): void {
+  const bubble = state.grid[cell.row]![cell.col];
+  if (!bubble) return;
+  state.grid[cell.row]![cell.col] = null;
+
+  const center = cellCenter(cell.row, cell.col);
+  state.particles.push({
+    x: center.x,
+    y: center.y,
+    vx: (state.rng() - 0.5) * drift,
+    vy: drift > 0 ? 40 : (state.rng() - 0.5) * 120,
+    color: bubble.color,
+    life: 1,
+  });
+}
+
+function advanceParticles(state: GameState, dt: number): void {
+  for (const particle of state.particles) {
+    particle.vy += 900 * dt;
+    particle.x += particle.vx * dt;
+    particle.y += particle.vy * dt;
+    particle.life -= dt * 1.2;
+  }
+  state.particles = state.particles.filter((p) => p.life > 0 && p.y < BOARD_HEIGHT + 60);
+}
+
+/** Push every row down one and deal a fresh row along the ceiling. */
+export function pushNewRow(state: GameState): void {
+  const next = createGrid(ROWS);
+  for (let row = ROWS - 2; row >= 0; row--) {
+    const cells = state.grid[row]!;
+    for (let col = 0; col < cells.length; col++) {
+      if (cells[col] && col < colsInRow(row + 1)) next[row + 1]![col] = cells[col]!;
+    }
+  }
+  for (let col = 0; col < colsInRow(0); col++) {
+    next[0]![col] = { color: pick(COLORS, state.rng) };
+  }
+  state.grid = next;
+  state.shotsUntilNewRow = SHOTS_PER_ROW;
+  if (lowestBubbleY(state.grid) >= DEATH_LINE) state.status = "lost";
+}

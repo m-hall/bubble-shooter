@@ -1,0 +1,26 @@
+export const BUBBLE_RADIUS = 18;
+export const ROW_HEIGHT = BUBBLE_RADIUS * Math.sqrt(3);
+
+/** Columns in an even (non-indented) row. Odd rows hold one fewer. */
+export const COLS = 12;
+/** Total rows that fit on the board before the player loses. */
+export const ROWS = 17;
+/** Rows filled with bubbles when a game starts. */
+export const START_ROWS = 5;
+/** Shots the player gets before a new row is pushed in from the top. */
+export const SHOTS_PER_ROW = 6;
+
+export const BOARD_WIDTH = COLS * BUBBLE_RADIUS * 2;
+export const BOARD_HEIGHT = 620;
+
+/** Bubbles at or below this y are close enough to the launcher to lose. */
+export const DEATH_LINE = BOARD_HEIGHT - 90;
+
+export const PROJECTILE_SPEED = 900; // px per second
+export const MIN_AIM_ANGLE = 0.12; // radians away from horizontal
+
+export const COLORS = ["#ff4d6d", "#ffd166", "#06d6a0", "#4cc9f0", "#b388ff", "#ff9f1c"] as const;
+export type BubbleColor = (typeof COLORS)[number];
+
+/** Same-colour bubbles that must touch for the cluster to pop. */
+export const MATCH_SIZE = 3;
