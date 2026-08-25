@@ -18,6 +18,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 | 11 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `d55b1f7` | [Add easy/normal/hard modes with 5/6/7 colours and increasing width](#11) |
 | 12 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `32bae82` | [Widen each difficulty by 3 columns and start boards 50% full](#12) |
 | 13 | 2026-08-25 | m-hall <github@mhall.ca> | claude-opus-5 | `37e73f9` | [Set normal to 16 columns and hard to 18](#13) |
+| 14 | 2026-08-25 | m-hall <github@mhall.ca> | claude-opus-5 | `c53a662` | [Fix the score overlapping the moves counter](#14) |
 
 ## Full prompts
 
@@ -82,3 +83,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 ### 13
 
 > lets make normal have 16 and hard have 18 columns
+
+### 14
+
+> the score is sometimes overlapping the moves counter in the game board
