@@ -10,6 +10,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 | 3 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `4937fd8` | [Hold the row counter when a shot scores](#3) |
 | 4 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `ecf9430` | [Retire exhausted colours; add a hex indicator of the pool](#4) |
 | 5 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `1206fe3` | [Remove bubbles disconnected by a new row](#5) |
+| 6 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `81fb7a2` | [Scale rows per push and miss grace to the colours remaining](#6) |
 
 ## Full prompts
 
@@ -38,3 +39,9 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 ### 5
 
 > when a new row is added, check if any bubbles are disconnected and remove them
+
+### 6
+
+> the number of rows added each time, should be the inverse of the number of colours remaining, plus 1
+>
+> the number of misses required to get more rows should be the number of remaining colours + 1
