@@ -5,5 +5,14 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 
 | # | Date (UTC) | Git user | Model | Commit(s) | Prompt |
 | --- | --- | --- | --- | --- | --- |
+| 1 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `da682b3`, `84184bb`, `bae1a54`, `8d37e81`, `211204e` | [Bootstrap the repo, tooling, logging convention, and the game](#1) |
 
 ## Full prompts
+
+### 1
+
+> initialize a git repository, each time we make a change, you are to make a commit into it.
+>
+> I want to include a markdown file that tracks all commands sent to ai used to create the app (including this one), include the model, git username, and corresponding git commit id as a reference point as well. save this to an agents file so that future sessions and agents will know to continue this.
+>
+> The purpose of this repository is to make a bubble shooter game for the web. I want to create a bun project use a .tool-versions file, along with mise to install, and you may decide the best packages required to accomplish the task.
