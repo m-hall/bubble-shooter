@@ -28,11 +28,12 @@ the counter never moves, so a good run holds the ceiling off indefinitely.
 
 | Mode | Colours | Columns |
 | --- | --- | --- |
-| Easy | 5 | 11 |
-| Normal | 6 | 12 |
-| Hard | 7 | 13 |
+| Easy | 5 | 14 |
+| Normal | 6 | 15 |
+| Hard | 7 | 16 |
 
-Each step up adds a colour and widens the board. More colours means longer odds on a
+Every board starts half full, leaving the lower half to work in. Each step up adds a
+colour and widens the board. More colours means longer odds on a
 match and, because the pressure rules scale with the palette, more grace per miss but a
 bigger push when one lands. The choice is remembered between visits.
 

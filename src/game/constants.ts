@@ -14,8 +14,9 @@ export const ROW_HEIGHT = BUBBLE_RADIUS * Math.sqrt(3);
 
 /** Total rows that fit on the board before the player loses. */
 export const ROWS = 17;
-/** Rows filled with bubbles when a game starts. */
-export const START_ROWS = 5;
+/** A new board starts half full, measured against the rows that fit on it. */
+export const START_FILL = 0.5;
+export const START_ROWS = Math.round(ROWS * START_FILL);
 /**
  * Both sides of the pressure rule scale with how many colours are left, so the
  * board gets harsher as it simplifies: the player gets `colours + 1` misses of

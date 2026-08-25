@@ -184,8 +184,10 @@ describe("pressure", () => {
     keepPaletteFull(state);
     // The last column only exists on even rows, so this pair is cut loose when
     // the shift moves row 0 onto the narrower row 1.
-    state.grid[0]![11] = { color: RED };
-    state.grid[1]![10] = { color: BLUE };
+    const lastEven = colsInRow(0, state.difficulty.cols) - 1;
+    const lastOdd = colsInRow(1, state.difficulty.cols) - 1;
+    state.grid[0]![lastEven] = { color: RED };
+    state.grid[1]![lastOdd] = { color: BLUE };
 
     pushNewRows(state);
 
@@ -194,7 +196,7 @@ describe("pressure", () => {
     expect(remaining).toHaveLength(
       colsInRow(0, DEFAULT_DIFFICULTY.cols) + state.difficulty.colors.length,
     );
-    expect(state.grid[2]![10]).toBeNull();
+    expect(state.grid[2]![lastOdd]).toBeNull();
   });
 
   test("a row push keeps bubbles that are still hanging from the ceiling", () => {
@@ -420,6 +422,17 @@ describe("threading a gap", () => {
 });
 
 describe("difficulty", () => {
+  test("a new board starts about half full", () => {
+    for (const difficulty of DIFFICULTIES) {
+      const state = createGame(difficulty, 11);
+      const filled = state.grid.filter((cells) => cells.every((bubble) => bubble !== null));
+      const empty = state.grid.filter((cells) => cells.every((bubble) => bubble === null));
+
+      expect(filled.length + empty.length).toBe(ROWS);
+      expect(Math.abs(filled.length / ROWS - 0.5)).toBeLessThanOrEqual(0.05);
+    }
+  });
+
   test("easy, normal and hard step up in colours and width", () => {
     const [easy, normal, hard] = DIFFICULTIES;
 
