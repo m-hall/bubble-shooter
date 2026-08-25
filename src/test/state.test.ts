@@ -1,0 +1,104 @@
+import { describe, expect, test } from "bun:test";
+import { COLORS, ROWS, SHOTS_PER_ROW } from "../game/constants.ts";
+import { cellCenter, createGrid } from "../game/grid.ts";
+import { createGame, LAUNCHER, pushNewRow, setAim, shoot, step, type GameState } from "../game/state.ts";
+
+const RED = COLORS[0];
+const BLUE = COLORS[3];
+
+function blankGame(): GameState {
+  const state = createGame(7);
+  state.grid = createGrid(ROWS);
+  state.particles = [];
+  return state;
+}
+
+/** Run the simulation until the shot lands or we give up. */
+function settle(state: GameState): void {
+  for (let i = 0; i < 600 && state.status === "flying"; i++) step(state, 1 / 120);
+}
+
+describe("aiming", () => {
+  test("never points at or below the horizon", () => {
+    const state = blankGame();
+    setAim(state, LAUNCHER.x + 100, LAUNCHER.y + 100);
+    expect(Math.sin(state.aim)).toBeLessThan(0);
+  });
+});
+
+describe("shooting", () => {
+  test("a shot sticks to the ceiling on an empty board", () => {
+    const state = blankGame();
+    state.current = RED;
+    setAim(state, LAUNCHER.x, 0);
+    shoot(state);
+    settle(state);
+
+    expect(state.status).toBe("aiming");
+    expect(state.grid[0]!.some((bubble) => bubble?.color === RED)).toBe(true);
+  });
+
+  test("completing a trio pops it and scores", () => {
+    const state = blankGame();
+    state.grid[0]![5] = { color: RED };
+    state.grid[0]![6] = { color: RED };
+    state.current = RED;
+
+    const gap = cellCenter(1, 5);
+    setAim(state, gap.x, gap.y);
+    shoot(state);
+    settle(state);
+
+    const remaining = state.grid.flat().filter(Boolean);
+    expect(remaining).toHaveLength(0);
+    expect(state.score).toBeGreaterThan(0);
+  });
+
+  test("a mismatched shot just sticks", () => {
+    const state = blankGame();
+    state.grid[0]![5] = { color: RED };
+    state.grid[0]![6] = { color: RED };
+    state.current = BLUE;
+
+    const gap = cellCenter(1, 5);
+    setAim(state, gap.x, gap.y);
+    shoot(state);
+    settle(state);
+
+    expect(state.grid.flat().filter(Boolean)).toHaveLength(3);
+    expect(state.score).toBe(0);
+  });
+
+  test("bubbles cut loose by a pop fall too", () => {
+    const state = blankGame();
+    state.grid[0]![5] = { color: RED };
+    state.grid[0]![6] = { color: RED };
+    state.grid[1]![5] = { color: BLUE }; // hangs off the trio
+    state.current = RED;
+
+    const gap = cellCenter(1, 4);
+    setAim(state, gap.x, gap.y);
+    shoot(state);
+    settle(state);
+
+    expect(state.grid.flat().filter(Boolean)).toHaveLength(0);
+  });
+});
+
+describe("pressure", () => {
+  test("a new row arrives after the shot counter runs out", () => {
+    const state = blankGame();
+    state.grid[0]![0] = { color: RED };
+    pushNewRow(state);
+
+    expect(state.grid[1]![0]).toEqual({ color: RED });
+    expect(state.grid[0]!.every((bubble) => bubble !== null)).toBe(true);
+    expect(state.shotsUntilNewRow).toBe(SHOTS_PER_ROW);
+  });
+
+  test("the game is lost when the pack reaches the launcher", () => {
+    const state = blankGame();
+    for (let i = 0; i < ROWS; i++) pushNewRow(state);
+    expect(state.status).toBe("lost");
+  });
+});
