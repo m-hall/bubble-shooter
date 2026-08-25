@@ -24,8 +24,9 @@ the counter never moves, so a good run holds the ceiling off indefinitely.
 
 ## Scores
 
-The five best finished runs are kept in local storage and listed under the board. Lower
-is better on both axes: runs rank by score first, then by the moves they took. Reset
+Only a cleared board is recorded — losing runs leave no trace. The five best clears are
+kept in local storage and listed under the board. Lower is better on both axes: runs
+rank by score first, then by the moves they took. Reset
 clears the table — the button arms on the first click and wipes on the second.
 
 ## Layout

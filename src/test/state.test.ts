@@ -340,3 +340,32 @@ describe("move counting", () => {
     expect(state.moves).toBe(0);
   });
 });
+
+describe("run outcome", () => {
+  test("clearing the last bubble wins the board", () => {
+    const state = blankGame();
+    state.grid[0]![5] = { color: RED };
+    state.grid[0]![6] = { color: RED };
+    state.current = RED;
+
+    const gap = cellCenter(1, 5);
+    setAim(state, gap.x, gap.y);
+    shoot(state);
+    settle(state);
+
+    expect(state.grid.flat().filter(Boolean)).toHaveLength(0);
+    expect(state.status).toBe("won");
+  });
+
+  test("a board with bubbles left on it is not won", () => {
+    const state = blankGame();
+    keepPaletteFull(state);
+    state.current = RED;
+
+    setAim(state, LAUNCHER.x, 0);
+    shoot(state);
+    settle(state);
+
+    expect(state.status).toBe("aiming");
+  });
+});

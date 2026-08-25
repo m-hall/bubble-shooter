@@ -35,7 +35,7 @@ function drawScores(): void {
   if (table.length === 0) {
     const empty = document.createElement("li");
     empty.className = "empty";
-    empty.textContent = "No finished runs yet";
+    empty.textContent = "No cleared boards yet";
     scoreList.append(empty);
     return;
   }
@@ -60,12 +60,12 @@ function drawScores(): void {
   });
 }
 
-/** Record a run the moment it ends, win or lose. */
+/** Only a cleared board earns a place in the table; a loss records nothing. */
 function watchForGameOver(): void {
-  const over = state.status === "won" || state.status === "lost";
-  const wasOver = lastStatus === "won" || lastStatus === "lost";
+  const cleared = state.status === "won";
+  const wasCleared = lastStatus === "won";
   lastStatus = state.status;
-  if (!over || wasOver) return;
+  if (!cleared || wasCleared) return;
 
   const entry: ScoreEntry = { score: state.score, moves: state.moves, at: Date.now() };
   const table = recordScore(store, entry);
