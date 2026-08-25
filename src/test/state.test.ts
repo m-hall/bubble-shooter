@@ -1,11 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { COLORS, ROWS, SHOTS_PER_ROW } from "../game/constants.ts";
+import { COLORS, ROWS } from "../game/constants.ts";
 import { cellCenter, colsInRow, createGrid } from "../game/grid.ts";
 import {
   availableColors,
   createGame,
   LAUNCHER,
-  pushNewRow,
+  missesRemaining,
+  missesUntilNewRow,
+  pushNewRows,
+  rowsPerPush,
   setAim,
   shoot,
   step,
@@ -20,6 +23,16 @@ function blankGame(): GameState {
   state.grid = createGrid(ROWS);
   state.particles = [];
   return state;
+}
+
+/**
+ * Park one bubble of every colour along the ceiling. Push size scales with the
+ * colours left, so this pins it at a single row for tests about row mechanics.
+ */
+function keepPaletteFull(state: GameState): void {
+  COLORS.forEach((color, col) => {
+    state.grid[0]![col] = { color };
+  });
 }
 
 /** Run the simulation until the shot lands or we give up. */
@@ -106,7 +119,7 @@ describe("the row counter", () => {
 
   test("holds still when the shot pops a cluster", () => {
     const state = primed(RED);
-    const before = state.shotsUntilNewRow;
+    const before = state.missesSincePush;
 
     const gap = cellCenter(1, 5);
     setAim(state, gap.x, gap.y);
@@ -114,12 +127,12 @@ describe("the row counter", () => {
     settle(state);
 
     expect(state.score).toBeGreaterThan(0);
-    expect(state.shotsUntilNewRow).toBe(before);
+    expect(state.missesSincePush).toBe(before);
   });
 
   test("ticks down when the shot pops nothing", () => {
     const state = primed(BLUE);
-    const before = state.shotsUntilNewRow;
+    const before = state.missesSincePush;
 
     const gap = cellCenter(1, 5);
     setAim(state, gap.x, gap.y);
@@ -127,14 +140,14 @@ describe("the row counter", () => {
     settle(state);
 
     expect(state.score).toBe(0);
-    expect(state.shotsUntilNewRow).toBe(before - 1);
+    expect(state.missesSincePush).toBe(before + 1);
   });
 
   test("a run of scoring shots never deals a new row", () => {
     const state = blankGame();
     state.grid[0]![0] = { color: BLUE }; // keeps the board from being cleared outright
 
-    for (let shot = 0; shot < SHOTS_PER_ROW + 2; shot++) {
+    for (let shot = 0; shot < missesUntilNewRow(state) + 2; shot++) {
       state.grid[0]![5] = { color: RED };
       state.grid[0]![6] = { color: RED };
       state.current = RED;
@@ -146,50 +159,57 @@ describe("the row counter", () => {
     }
 
     expect(state.status).toBe("aiming");
-    expect(state.shotsUntilNewRow).toBe(SHOTS_PER_ROW);
+    expect(state.missesSincePush).toBe(0);
     expect(state.grid.flat().filter(Boolean)).toHaveLength(1);
   });
 });
 
 describe("pressure", () => {
-  test("a new row arrives after the shot counter runs out", () => {
+  test("a push shifts the pack down and deals along the ceiling", () => {
     const state = blankGame();
     state.grid[0]![0] = { color: RED };
-    pushNewRow(state);
+    state.current = RED;
+    state.next = RED;
+    const rows = rowsPerPush(state);
 
-    expect(state.grid[1]![0]).toEqual({ color: RED });
+    pushNewRows(state);
+
+    expect(state.grid[rows]![0]).toEqual({ color: RED });
     expect(state.grid[0]!.every((bubble) => bubble !== null)).toBe(true);
-    expect(state.shotsUntilNewRow).toBe(SHOTS_PER_ROW);
+    expect(state.missesSincePush).toBe(0);
   });
 
   test("a row push drops bubbles it strands", () => {
     const state = blankGame();
+    keepPaletteFull(state);
     // The last column only exists on even rows, so this pair is cut loose when
     // the shift moves row 0 onto the narrower row 1.
     state.grid[0]![11] = { color: RED };
     state.grid[1]![10] = { color: BLUE };
 
-    pushNewRow(state);
+    pushNewRows(state);
 
     const remaining = state.grid.flat().filter(Boolean);
-    expect(remaining).toHaveLength(colsInRow(0)); // just the freshly dealt row
+    // The freshly dealt row, plus the palette markers that shifted down intact.
+    expect(remaining).toHaveLength(colsInRow(0) + COLORS.length);
     expect(state.grid[2]![10]).toBeNull();
   });
 
   test("a row push keeps bubbles that are still hanging from the ceiling", () => {
     const state = blankGame();
-    state.grid[0]![3] = { color: RED };
-    state.grid[1]![3] = { color: BLUE };
+    keepPaletteFull(state);
+    state.grid[0]![8] = { color: RED };
+    state.grid[1]![8] = { color: BLUE };
 
-    pushNewRow(state);
+    pushNewRows(state);
 
-    expect(state.grid[1]![3]).toEqual({ color: RED });
-    expect(state.grid[2]![3]).toEqual({ color: BLUE });
+    expect(state.grid[1]![8]).toEqual({ color: RED });
+    expect(state.grid[2]![8]).toEqual({ color: BLUE });
   });
 
   test("the game is lost when the pack reaches the launcher", () => {
     const state = blankGame();
-    for (let i = 0; i < ROWS; i++) pushNewRow(state);
+    for (let i = 0; i < ROWS; i++) pushNewRows(state);
     expect(state.status).toBe("lost");
   });
 });
@@ -219,7 +239,7 @@ describe("the colour pool", () => {
     state.current = RED;
     state.next = RED;
 
-    for (let i = 0; i < 5; i++) pushNewRow(state);
+    for (let i = 0; i < 5; i++) pushNewRows(state);
 
     const dealt = new Set(state.grid.flat().filter(Boolean).map((bubble) => bubble!.color));
     expect([...dealt]).toEqual([RED]);
@@ -241,8 +261,57 @@ describe("the colour pool", () => {
 
     expect(availableColors(state)).toEqual([RED]);
 
-    pushNewRow(state);
+    pushNewRows(state);
     const dealt = new Set(state.grid[0]!.filter(Boolean).map((bubble) => bubble!.color));
     expect([...dealt]).toEqual([RED]);
+  });
+});
+
+describe("difficulty scaling", () => {
+  test("grace and push size are mirror images of the colours left", () => {
+    const state = blankGame();
+    state.grid[0]![0] = { color: RED };
+    state.current = RED;
+    state.next = RED;
+
+    expect(availableColors(state)).toHaveLength(1);
+    expect(missesUntilNewRow(state)).toBe(2);
+    expect(rowsPerPush(state)).toBe(COLORS.length);
+  });
+
+  test("a full palette means the most grace and the smallest push", () => {
+    const state = blankGame();
+    COLORS.forEach((color, col) => {
+      state.grid[0]![col] = { color };
+    });
+
+    expect(missesUntilNewRow(state)).toBe(COLORS.length + 1);
+    expect(rowsPerPush(state)).toBe(1);
+  });
+
+  test("a push deals as many rows as the palette is depleted", () => {
+    const state = blankGame();
+    state.grid[0]![0] = { color: RED };
+    state.current = RED;
+    state.next = RED;
+
+    pushNewRows(state);
+
+    const filled = state.grid.filter((cells) => cells.some(Boolean));
+    expect(filled).toHaveLength(COLORS.length + 1); // the dealt rows plus the survivor
+  });
+
+  test("retiring a colour tightens the grace immediately", () => {
+    const state = blankGame();
+    COLORS.forEach((color, col) => {
+      state.grid[0]![col] = { color };
+    });
+    const before = missesRemaining(state);
+
+    state.grid[0]![5] = null; // that colour's last bubble pops
+    state.current = RED;
+    state.next = RED;
+
+    expect(missesRemaining(state)).toBe(before - 1);
   });
 });

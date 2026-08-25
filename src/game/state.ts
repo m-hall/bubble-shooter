@@ -8,7 +8,8 @@ import {
   MIN_AIM_ANGLE,
   PROJECTILE_SPEED,
   ROWS,
-  SHOTS_PER_ROW,
+  MISS_GRACE,
+  ROWS_PER_PUSH_BASE,
   START_ROWS,
   type BubbleColor,
 } from "./constants.ts";
@@ -52,7 +53,8 @@ export interface GameState {
   next: BubbleColor;
   particles: Particle[];
   score: number;
-  shotsUntilNewRow: number;
+  /** Misses banked since the last push; the target it races moves with the palette. */
+  missesSincePush: number;
   status: Status;
   aim: number; // radians, measured from +x axis; always pointing upward
   rng: () => number;
@@ -92,18 +94,40 @@ export function createGame(seed = 1): GameState {
   }
 
   const seedState = { grid, rng };
-  return {
+  const state: GameState = {
     grid,
     projectile: null,
     current: randomColor(seedState),
     next: randomColor(seedState),
     particles: [],
     score: 0,
-    shotsUntilNewRow: SHOTS_PER_ROW,
+    missesSincePush: 0,
     status: "aiming",
     aim: -Math.PI / 2,
     rng,
   };
+  return state;
+}
+
+/**
+ * Misses of grace before the ceiling pushes: one more than the colours still in
+ * play, so a board down to its last two colours gives almost no slack.
+ */
+export function missesUntilNewRow(state: GameState): number {
+  return availableColors(state).length + MISS_GRACE;
+}
+
+/** Misses left before the next push — recomputed, so retiring a colour tightens it at once. */
+export function missesRemaining(state: GameState): number {
+  return Math.max(0, missesUntilNewRow(state) - state.missesSincePush);
+}
+
+/**
+ * Rows dealt per push, inverse to the colours left: one row while the whole
+ * palette is live, up to a full palette's worth once a single colour remains.
+ */
+export function rowsPerPush(state: GameState): number {
+  return COLORS.length - availableColors(state).length + ROWS_PER_PUSH_BASE;
 }
 
 /** Clamp the aim so the player can never shoot sideways or backwards. */
@@ -183,7 +207,7 @@ function land(state: GameState, p: Projectile): void {
 
   // A shot that pops something buys the player time: only dead shots count
   // toward the next row.
-  if (!popped && --state.shotsUntilNewRow <= 0) pushNewRow(state);
+  if (!popped && ++state.missesSincePush >= missesUntilNewRow(state)) pushNewRows(state);
 
   if (state.grid.every((cells) => cells.every((bubble) => bubble === null))) {
     state.status = "won";
@@ -232,8 +256,8 @@ function advanceParticles(state: GameState, dt: number): void {
   state.particles = state.particles.filter((p) => p.life > 0 && p.y < BOARD_HEIGHT + 60);
 }
 
-/** Push every row down one and deal a fresh row along the ceiling. */
-export function pushNewRow(state: GameState): void {
+/** Push every row down one and deal a single fresh row along the ceiling. */
+function dealRow(state: GameState): void {
   const next = createGrid(ROWS);
   for (let row = ROWS - 2; row >= 0; row--) {
     const cells = state.grid[row]!;
@@ -250,7 +274,22 @@ export function pushNewRow(state: GameState): void {
   // Rows alternate width, so the shift down drops the last bubble of every row
   // that lands on a narrower one. Anything left hanging off those goes too.
   for (const cell of findFloating(state.grid)) removeBubble(state, cell, 140);
+}
 
-  state.shotsUntilNewRow = SHOTS_PER_ROW;
-  if (lowestBubbleY(state.grid) >= DEATH_LINE) state.status = "lost";
+/**
+ * Deal the ceiling's next batch. The batch grows as colours are retired, so a
+ * near-solved board is punished hardest for stalling.
+ */
+export function pushNewRows(state: GameState): void {
+  const rows = rowsPerPush(state);
+
+  for (let i = 0; i < rows; i++) {
+    dealRow(state);
+    if (lowestBubbleY(state.grid) >= DEATH_LINE) {
+      state.status = "lost";
+      break;
+    }
+  }
+
+  state.missesSincePush = 0;
 }

@@ -7,8 +7,13 @@ export const COLS = 12;
 export const ROWS = 17;
 /** Rows filled with bubbles when a game starts. */
 export const START_ROWS = 5;
-/** Shots the player gets before a new row is pushed in from the top. */
-export const SHOTS_PER_ROW = 6;
+/**
+ * Both sides of the pressure rule scale with how many colours are left, so the
+ * board gets harsher as it simplifies: the player gets `colours + 1` misses of
+ * grace, and each push deals `palette - colours + 1` rows.
+ */
+export const MISS_GRACE = 1;
+export const ROWS_PER_PUSH_BASE = 1;
 
 export const BOARD_WIDTH = COLS * BUBBLE_RADIUS * 2;
 export const BOARD_HEIGHT = 620;
