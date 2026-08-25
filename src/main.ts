@@ -1,4 +1,10 @@
-import { BOARD_HEIGHT, CANVAS_WIDTH } from "./game/constants.ts";
+import { BOARD_HEIGHT, canvasWidth } from "./game/constants.ts";
+import {
+  DIFFICULTIES,
+  difficultyById,
+  type Difficulty,
+  type DifficultyId,
+} from "./game/difficulty.ts";
 import { render } from "./game/render.ts";
 import {
   loadScores,
@@ -14,6 +20,8 @@ const canvas = document.querySelector<HTMLCanvasElement>("#board")!;
 const ctx = canvas.getContext("2d")!;
 const scoreList = document.querySelector<HTMLOListElement>("#scores")!;
 const resetButton = document.querySelector<HTMLButtonElement>("#reset-scores")!;
+const difficultyBar = document.querySelector<HTMLDivElement>("#difficulty")!;
+const scoresTitle = document.querySelector<HTMLHeadingElement>("#scores-title")!;
 
 // Local storage throws on access in some privacy modes; fall back to a session
 // that simply does not remember anything.
@@ -24,12 +32,25 @@ try {
   store = null;
 }
 
-let state = createGame(Math.floor(Math.random() * 0xffffffff));
+const DIFFICULTY_KEY = "bubble-shooter.difficulty";
+
+function rememberedDifficulty(): Difficulty {
+  try {
+    return difficultyById(store?.getItem(DIFFICULTY_KEY) ?? null);
+  } catch {
+    return difficultyById(null);
+  }
+}
+
+let difficulty = rememberedDifficulty();
+let state = createGame(difficulty, Math.floor(Math.random() * 0xffffffff));
 let lastStatus: Status = state.status;
 let freshEntry: ScoreEntry | null = null;
 
 function drawScores(): void {
-  const table = loadScores(store);
+  // Each difficulty has its own table, so name the one on screen.
+  scoresTitle.textContent = `Cleared boards · ${difficulty.label} — lower is better`;
+  const table = loadScores(store, difficulty.id);
   scoreList.replaceChildren();
 
   if (table.length === 0) {
@@ -68,16 +89,17 @@ function watchForGameOver(): void {
   if (!cleared || wasCleared) return;
 
   const entry: ScoreEntry = { score: state.score, moves: state.moves, at: Date.now() };
-  const table = recordScore(store, entry);
+  const table = recordScore(store, difficulty.id, entry);
   freshEntry = placed(table, entry) ? entry : null;
   drawScores();
 }
 
 function resize(): void {
   const ratio = window.devicePixelRatio || 1;
-  canvas.width = CANVAS_WIDTH * ratio;
+  const width = canvasWidth(difficulty.cols);
+  canvas.width = width * ratio;
   canvas.height = BOARD_HEIGHT * ratio;
-  canvas.style.width = `${CANVAS_WIDTH}px`;
+  canvas.style.width = `${width}px`;
   canvas.style.height = `${BOARD_HEIGHT}px`;
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 }
@@ -85,14 +107,42 @@ function resize(): void {
 function boardPoint(event: PointerEvent): { x: number; y: number } {
   const rect = canvas.getBoundingClientRect();
   return {
-    x: ((event.clientX - rect.left) / rect.width) * CANVAS_WIDTH,
+    x: ((event.clientX - rect.left) / rect.width) * canvasWidth(difficulty.cols),
     y: ((event.clientY - rect.top) / rect.height) * BOARD_HEIGHT,
   };
 }
 
 function restart(): void {
-  state = createGame(Math.floor(Math.random() * 0xffffffff));
+  state = createGame(difficulty, Math.floor(Math.random() * 0xffffffff));
   lastStatus = state.status;
+}
+
+/** Switching difficulty starts a fresh board — its size and palette both change. */
+function selectDifficulty(id: DifficultyId): void {
+  difficulty = difficultyById(id);
+  try {
+    store?.setItem(DIFFICULTY_KEY, difficulty.id);
+  } catch {
+    // Not remembering the choice is harmless.
+  }
+  drawDifficulty();
+  restart();
+  resize();
+  freshEntry = null;
+  drawScores();
+}
+
+function drawDifficulty(): void {
+  difficultyBar.replaceChildren();
+  for (const option of DIFFICULTIES) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = option.label;
+    button.dataset.active = String(option.id === difficulty.id);
+    button.title = `${option.colors.length} colours, ${option.cols} columns`;
+    button.addEventListener("click", () => selectDifficulty(option.id));
+    difficultyBar.append(button);
+  }
 }
 
 canvas.addEventListener("pointermove", (event) => {
@@ -126,7 +176,7 @@ resetButton.addEventListener("click", () => {
     clearTimeout(disarm);
     resetButton.dataset.armed = "false";
     resetButton.textContent = "Reset";
-    resetScores(store);
+    resetScores(store, difficulty.id);
     freshEntry = null;
     drawScores();
     return;
@@ -141,6 +191,7 @@ resetButton.addEventListener("click", () => {
 });
 
 window.addEventListener("resize", resize);
+drawDifficulty();
 resize();
 drawScores();
 

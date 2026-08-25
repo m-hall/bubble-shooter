@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { COLORS, ROWS } from "../game/constants.ts";
+import { DEFAULT_DIFFICULTY } from "../game/difficulty.ts";
+
+const COLS = DEFAULT_DIFFICULTY.cols;
 import {
   cellCenter,
   colsInRow,
@@ -15,7 +18,7 @@ const BLUE = COLORS[3];
 
 describe("layout", () => {
   test("odd rows are indented and one bubble narrower", () => {
-    expect(colsInRow(0)).toBe(colsInRow(1) + 1);
+    expect(colsInRow(0, COLS)).toBe(colsInRow(1, COLS) + 1);
     expect(cellCenter(1, 0).x - cellCenter(0, 0).x).toBeCloseTo(18);
   });
 
@@ -28,7 +31,7 @@ describe("layout", () => {
 
 describe("findCluster", () => {
   test("collects only touching bubbles of the same colour", () => {
-    const grid = createGrid(ROWS);
+    const grid = createGrid(ROWS, COLS);
     grid[0]![0] = { color: RED };
     grid[0]![1] = { color: RED };
     grid[1]![0] = { color: RED };
@@ -43,7 +46,7 @@ describe("findCluster", () => {
 
 describe("findFloating", () => {
   test("reports bubbles with no path to the ceiling", () => {
-    const grid = createGrid(ROWS);
+    const grid = createGrid(ROWS, COLS);
     grid[0]![4] = { color: RED };
     grid[1]![4] = { color: BLUE };
     grid[5]![7] = { color: BLUE }; // stranded
@@ -54,7 +57,7 @@ describe("findFloating", () => {
 
 describe("snapTarget", () => {
   test("picks the nearest empty cell that has support", () => {
-    const grid = createGrid(ROWS);
+    const grid = createGrid(ROWS, COLS);
     grid[0]![3] = { color: RED };
     const below = cellCenter(1, 3);
 
@@ -62,7 +65,7 @@ describe("snapTarget", () => {
   });
 
   test("an empty board only accepts bubbles on the ceiling row", () => {
-    const grid = createGrid(ROWS);
+    const grid = createGrid(ROWS, COLS);
     const target = snapTarget(grid, cellCenter(6, 6).x, cellCenter(6, 6).y);
     expect(target?.row).toBe(0);
   });

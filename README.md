@@ -24,10 +24,23 @@ anything and the ceiling deals a fresh row,
 pushing the pack down — let it cross the dashed line and the game ends. Keep scoring and
 the counter never moves, so a good run holds the ceiling off indefinitely.
 
+## Difficulty
+
+| Mode | Colours | Columns |
+| --- | --- | --- |
+| Easy | 5 | 11 |
+| Normal | 6 | 12 |
+| Hard | 7 | 13 |
+
+Each step up adds a colour and widens the board. More colours means longer odds on a
+match and, because the pressure rules scale with the palette, more grace per miss but a
+bigger push when one lands. The choice is remembered between visits.
+
 ## Scores
 
-Only a cleared board is recorded — losing runs leave no trace. The five best clears are
-kept in local storage and listed under the board. Lower is better on both axes: runs
+Only a cleared board is recorded — losing runs leave no trace. Each difficulty keeps its
+own table of five, since a clear on a narrow five-colour board is not the same
+achievement as one on a wide seven-colour board. Lower is better on both axes: runs
 rank by score first, then by the moves they took. Reset
 clears the table — the button arms on the first click and wipes on the second.
 
@@ -38,6 +51,7 @@ clears the table — the button arms on the first click and wipes on the second.
 | `index.html` | Page shell and canvas |
 | `src/main.ts` | Input, resize, and the animation loop |
 | `src/game/constants.ts` | Board dimensions, palette, tuning values |
+| `src/game/difficulty.ts` | The three modes and their palettes and widths |
 | `src/game/grid.ts` | Hex grid maths, cluster and floating-bubble search |
 | `src/game/state.ts` | Game state, shooting, collisions, scoring |
 | `src/game/render.ts` | Canvas drawing and the aim guide |

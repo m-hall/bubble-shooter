@@ -10,7 +10,16 @@ export interface ScoreEntry {
 }
 
 export const MAX_SCORES = 5;
-export const STORAGE_KEY = "bubble-shooter.scores";
+const KEY_PREFIX = "bubble-shooter.scores";
+
+/**
+ * Each difficulty keeps its own table. A clear on a narrow five-colour board is
+ * not the same achievement as one on a wide seven-colour board, so ranking them
+ * against each other would be meaningless.
+ */
+export function storageKey(difficultyId: string): string {
+  return `${KEY_PREFIX}.${difficultyId}`;
+}
 
 /** The slice of the Storage API this module needs, so tests can pass a fake. */
 export interface ScoreStore {
@@ -34,10 +43,10 @@ function isEntry(value: unknown): value is ScoreEntry {
 }
 
 /** Never throws: a corrupt or unavailable store reads as an empty table. */
-export function loadScores(store: ScoreStore | null): ScoreEntry[] {
+export function loadScores(store: ScoreStore | null, difficultyId: string): ScoreEntry[] {
   if (!store) return [];
   try {
-    const raw = store.getItem(STORAGE_KEY);
+    const raw = store.getItem(storageKey(difficultyId));
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -48,11 +57,15 @@ export function loadScores(store: ScoreStore | null): ScoreEntry[] {
 }
 
 /** Adds a run and returns the table it produced, whether or not the run placed. */
-export function recordScore(store: ScoreStore | null, entry: ScoreEntry): ScoreEntry[] {
-  const table = rank([...loadScores(store), entry]);
+export function recordScore(
+  store: ScoreStore | null,
+  difficultyId: string,
+  entry: ScoreEntry,
+): ScoreEntry[] {
+  const table = rank([...loadScores(store, difficultyId), entry]);
   if (store) {
     try {
-      store.setItem(STORAGE_KEY, JSON.stringify(table));
+      store.setItem(storageKey(difficultyId), JSON.stringify(table));
     } catch {
       // A full or blocked store just means this run is not remembered.
     }
@@ -60,10 +73,10 @@ export function recordScore(store: ScoreStore | null, entry: ScoreEntry): ScoreE
   return table;
 }
 
-export function resetScores(store: ScoreStore | null): void {
+export function resetScores(store: ScoreStore | null, difficultyId: string): void {
   if (!store) return;
   try {
-    store.removeItem(STORAGE_KEY);
+    store.removeItem(storageKey(difficultyId));
   } catch {
     // Nothing to do — the table is already unreachable.
   }

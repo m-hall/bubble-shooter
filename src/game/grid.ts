@@ -1,4 +1,4 @@
-import { BUBBLE_RADIUS, COLS, ROW_HEIGHT, type BubbleColor } from "./constants.ts";
+import { BUBBLE_RADIUS, ROW_HEIGHT, type BubbleColor } from "./constants.ts";
 
 export interface Cell {
   row: number;
@@ -10,12 +10,12 @@ export interface Bubble {
 }
 
 /** Rows alternate width: even rows are flush left, odd rows are indented by a radius. */
-export function colsInRow(row: number): number {
-  return row % 2 === 0 ? COLS : COLS - 1;
+export function colsInRow(row: number, cols: number): number {
+  return row % 2 === 0 ? cols : cols - 1;
 }
 
-export function isInside(row: number, col: number, rows: number): boolean {
-  return row >= 0 && row < rows && col >= 0 && col < colsInRow(row);
+export function isInside(row: number, col: number, rows: number, cols: number): boolean {
+  return row >= 0 && row < rows && col >= 0 && col < colsInRow(row, cols);
 }
 
 export function cellCenter(row: number, col: number): { x: number; y: number } {
@@ -41,8 +41,10 @@ export function neighbors(row: number, col: number): Cell[] {
 
 export type Grid = (Bubble | null)[][];
 
-export function createGrid(rows: number): Grid {
-  return Array.from({ length: rows }, (_, row) => Array<Bubble | null>(colsInRow(row)).fill(null));
+export function createGrid(rows: number, cols: number): Grid {
+  return Array.from({ length: rows }, (_, row) =>
+    Array<Bubble | null>(colsInRow(row, cols)).fill(null),
+  );
 }
 
 export function bubbleAt(grid: Grid, row: number, col: number): Bubble | null {

@@ -32,6 +32,30 @@
         text-transform: uppercase;
         color: rgba(232, 236, 255, 0.65);
       }
+      #difficulty {
+        display: flex;
+        gap: 6px;
+      }
+      #difficulty button {
+        font: inherit;
+        font-size: 12px;
+        letter-spacing: 0.04em;
+        padding: 5px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(232, 236, 255, 0.14);
+        background: transparent;
+        color: rgba(232, 236, 255, 0.55);
+        cursor: pointer;
+      }
+      #difficulty button:hover {
+        border-color: rgba(232, 236, 255, 0.35);
+        color: rgba(232, 236, 255, 0.85);
+      }
+      #difficulty button[data-active="true"] {
+        border-color: rgba(103, 232, 249, 0.55);
+        background: rgba(103, 232, 249, 0.12);
+        color: #e8ecff;
+      }
       canvas {
         border-radius: 14px;
         box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
@@ -124,11 +148,12 @@
   <body>
     <main>
       <h1>Bubble Shooter</h1>
+      <div id="difficulty"></div>
       <canvas id="board"></canvas>
       <p>Move to aim &middot; click to shoot &middot; R to restart</p>
       <section id="scoreboard">
         <header>
-          <h2>Cleared boards &mdash; lower is better</h2>
+          <h2 id="scores-title">Cleared boards &mdash; lower is better</h2>
           <button id="reset-scores" type="button" data-armed="false">Reset</button>
         </header>
         <ol id="scores"></ol>

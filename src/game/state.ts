@@ -1,6 +1,6 @@
 import {
   BOARD_HEIGHT,
-  BOARD_WIDTH,
+  boardWidth,
   BUBBLE_RADIUS,
   HIT_DISTANCE,
   COLORS,
@@ -27,6 +27,7 @@ import {
   type Cell,
   type Grid,
 } from "./grid.ts";
+import { DEFAULT_DIFFICULTY, type Difficulty } from "./difficulty.ts";
 import { createRng, pick } from "./rng.ts";
 
 export interface Projectile {
@@ -49,6 +50,10 @@ export interface Particle {
 export type Status = "aiming" | "flying" | "won" | "lost";
 
 export interface GameState {
+  difficulty: Difficulty;
+  /** Playfield width in pixels, fixed by the difficulty's column count. */
+  width: number;
+  launcher: { x: number; y: number };
   grid: Grid;
   projectile: Projectile | null;
   current: BubbleColor;
@@ -64,14 +69,13 @@ export interface GameState {
   rng: () => number;
 }
 
-export const LAUNCHER = { x: BOARD_WIDTH / 2, y: BOARD_HEIGHT - 40 };
-
 /**
  * Colours still in circulation: everything on the board, plus whatever the
  * launcher is holding. Once the last bubble of a colour pops it is gone for
  * good — nothing can put it back, so it stops being dealt.
  */
 export function availableColors(state: {
+  difficulty: Difficulty;
   grid: Grid;
   current?: BubbleColor;
   next?: BubbleColor;
@@ -79,26 +83,32 @@ export function availableColors(state: {
   const live = new Set(colorsInPlay(state.grid));
   if (state.current) live.add(state.current);
   if (state.next) live.add(state.next);
-  return COLORS.filter((color) => live.has(color));
+  return state.difficulty.colors.filter((color) => live.has(color));
 }
 
-function randomColor(state: Pick<GameState, "grid" | "rng"> & Partial<GameState>): BubbleColor {
+function randomColor(
+  state: Pick<GameState, "grid" | "rng" | "difficulty"> & Partial<GameState>,
+): BubbleColor {
   const available = availableColors(state);
-  return pick(available.length > 0 ? available : COLORS, state.rng);
+  return pick(available.length > 0 ? available : state.difficulty.colors, state.rng);
 }
 
-export function createGame(seed = 1): GameState {
+export function createGame(difficulty: Difficulty = DEFAULT_DIFFICULTY, seed = 1): GameState {
   const rng = createRng(seed);
-  const grid = createGrid(ROWS);
+  const grid = createGrid(ROWS, difficulty.cols);
 
   for (let row = 0; row < START_ROWS; row++) {
-    for (let col = 0; col < colsInRow(row); col++) {
-      grid[row]![col] = { color: pick(COLORS, rng) };
+    for (let col = 0; col < colsInRow(row, difficulty.cols); col++) {
+      grid[row]![col] = { color: pick(difficulty.colors, rng) };
     }
   }
 
-  const seedState = { grid, rng };
+  const width = boardWidth(difficulty.cols);
+  const seedState = { grid, rng, difficulty };
   const state: GameState = {
+    difficulty,
+    width,
+    launcher: { x: width / 2, y: BOARD_HEIGHT - 40 },
     grid,
     projectile: null,
     current: randomColor(seedState),
@@ -132,12 +142,12 @@ export function missesRemaining(state: GameState): number {
  * palette is live, up to a full palette's worth once a single colour remains.
  */
 export function rowsPerPush(state: GameState): number {
-  return COLORS.length - availableColors(state).length + ROWS_PER_PUSH_BASE;
+  return state.difficulty.colors.length - availableColors(state).length + ROWS_PER_PUSH_BASE;
 }
 
 /** Clamp the aim so the player can never shoot sideways or backwards. */
 export function setAim(state: GameState, targetX: number, targetY: number): void {
-  const angle = Math.atan2(targetY - LAUNCHER.y, targetX - LAUNCHER.x);
+  const angle = Math.atan2(targetY - state.launcher.y, targetX - state.launcher.x);
   const clamped = Math.min(-MIN_AIM_ANGLE, Math.max(-Math.PI + MIN_AIM_ANGLE, angle));
   state.aim = clamped;
 }
@@ -146,8 +156,8 @@ export function shoot(state: GameState): void {
   if (state.status !== "aiming") return;
   state.moves++;
   state.projectile = {
-    x: LAUNCHER.x,
-    y: LAUNCHER.y,
+    x: state.launcher.x,
+    y: state.launcher.y,
     vx: Math.cos(state.aim) * PROJECTILE_SPEED,
     vy: Math.sin(state.aim) * PROJECTILE_SPEED,
     color: state.current,
@@ -171,8 +181,8 @@ export function step(state: GameState, dt: number): void {
     if (p.x < PROJECTILE_RADIUS) {
       p.x = PROJECTILE_RADIUS;
       p.vx = Math.abs(p.vx);
-    } else if (p.x > BOARD_WIDTH - PROJECTILE_RADIUS) {
-      p.x = BOARD_WIDTH - PROJECTILE_RADIUS;
+    } else if (p.x > state.width - PROJECTILE_RADIUS) {
+      p.x = state.width - PROJECTILE_RADIUS;
       p.vx = -Math.abs(p.vx);
     }
 
@@ -264,16 +274,18 @@ function advanceParticles(state: GameState, dt: number): void {
 
 /** Push every row down one and deal a single fresh row along the ceiling. */
 function dealRow(state: GameState): void {
-  const next = createGrid(ROWS);
+  const cols = state.difficulty.cols;
+  const next = createGrid(ROWS, cols);
   for (let row = ROWS - 2; row >= 0; row--) {
     const cells = state.grid[row]!;
     for (let col = 0; col < cells.length; col++) {
-      if (cells[col] && col < colsInRow(row + 1)) next[row + 1]![col] = cells[col]!;
+      if (cells[col] && col < colsInRow(row + 1, cols)) next[row + 1]![col] = cells[col]!;
     }
   }
   const palette = availableColors({ ...state, grid: next });
-  for (let col = 0; col < colsInRow(0); col++) {
-    next[0]![col] = { color: pick(palette.length > 0 ? palette : COLORS, state.rng) };
+  const deck = palette.length > 0 ? palette : state.difficulty.colors;
+  for (let col = 0; col < colsInRow(0, cols); col++) {
+    next[0]![col] = { color: pick(deck, state.rng) };
   }
   state.grid = next;
 

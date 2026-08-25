@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { COLORS, ROWS } from "../game/constants.ts";
+import { boardWidth, COLORS, ROWS } from "../game/constants.ts";
+import { DEFAULT_DIFFICULTY, DIFFICULTIES, difficultyById } from "../game/difficulty.ts";
 import { cellCenter, colsInRow, createGrid } from "../game/grid.ts";
 import {
   availableColors,
   createGame,
-  LAUNCHER,
   missesRemaining,
   missesUntilNewRow,
   pushNewRows,
@@ -19,8 +19,8 @@ const RED = COLORS[0];
 const BLUE = COLORS[3];
 
 function blankGame(): GameState {
-  const state = createGame(7);
-  state.grid = createGrid(ROWS);
+  const state = createGame(DEFAULT_DIFFICULTY, 7);
+  state.grid = createGrid(ROWS, DEFAULT_DIFFICULTY.cols);
   state.particles = [];
   return state;
 }
@@ -30,7 +30,7 @@ function blankGame(): GameState {
  * colours left, so this pins it at a single row for tests about row mechanics.
  */
 function keepPaletteFull(state: GameState): void {
-  COLORS.forEach((color, col) => {
+  state.difficulty.colors.forEach((color, col) => {
     state.grid[0]![col] = { color };
   });
 }
@@ -43,7 +43,7 @@ function settle(state: GameState): void {
 describe("aiming", () => {
   test("never points at or below the horizon", () => {
     const state = blankGame();
-    setAim(state, LAUNCHER.x + 100, LAUNCHER.y + 100);
+    setAim(state, state.launcher.x + 100, state.launcher.y + 100);
     expect(Math.sin(state.aim)).toBeLessThan(0);
   });
 });
@@ -52,7 +52,7 @@ describe("shooting", () => {
   test("a shot sticks to the ceiling on an empty board", () => {
     const state = blankGame();
     state.current = RED;
-    setAim(state, LAUNCHER.x, 0);
+    setAim(state, state.launcher.x, 0);
     shoot(state);
     settle(state);
 
@@ -191,7 +191,9 @@ describe("pressure", () => {
 
     const remaining = state.grid.flat().filter(Boolean);
     // The freshly dealt row, plus the palette markers that shifted down intact.
-    expect(remaining).toHaveLength(colsInRow(0) + COLORS.length);
+    expect(remaining).toHaveLength(
+      colsInRow(0, DEFAULT_DIFFICULTY.cols) + state.difficulty.colors.length,
+    );
     expect(state.grid[2]![10]).toBeNull();
   });
 
@@ -276,16 +278,14 @@ describe("difficulty scaling", () => {
 
     expect(availableColors(state)).toHaveLength(1);
     expect(missesUntilNewRow(state)).toBe(2);
-    expect(rowsPerPush(state)).toBe(COLORS.length);
+    expect(rowsPerPush(state)).toBe(state.difficulty.colors.length);
   });
 
   test("a full palette means the most grace and the smallest push", () => {
     const state = blankGame();
-    COLORS.forEach((color, col) => {
-      state.grid[0]![col] = { color };
-    });
+    keepPaletteFull(state);
 
-    expect(missesUntilNewRow(state)).toBe(COLORS.length + 1);
+    expect(missesUntilNewRow(state)).toBe(state.difficulty.colors.length + 1);
     expect(rowsPerPush(state)).toBe(1);
   });
 
@@ -298,14 +298,12 @@ describe("difficulty scaling", () => {
     pushNewRows(state);
 
     const filled = state.grid.filter((cells) => cells.some(Boolean));
-    expect(filled).toHaveLength(COLORS.length + 1); // the dealt rows plus the survivor
+    expect(filled).toHaveLength(state.difficulty.colors.length + 1); // dealt rows plus the survivor
   });
 
   test("retiring a colour tightens the grace immediately", () => {
     const state = blankGame();
-    COLORS.forEach((color, col) => {
-      state.grid[0]![col] = { color };
-    });
+    keepPaletteFull(state);
     const before = missesRemaining(state);
 
     state.grid[0]![5] = null; // that colour's last bubble pops
@@ -323,7 +321,7 @@ describe("move counting", () => {
     expect(state.moves).toBe(0);
 
     for (let i = 0; i < 3; i++) {
-      setAim(state, LAUNCHER.x, 0);
+      setAim(state, state.launcher.x, 0);
       shoot(state);
       settle(state);
     }
@@ -362,7 +360,7 @@ describe("run outcome", () => {
     keepPaletteFull(state);
     state.current = RED;
 
-    setAim(state, LAUNCHER.x, 0);
+    setAim(state, state.launcher.x, 0);
     shoot(state);
     settle(state);
 
@@ -374,7 +372,7 @@ describe("threading a gap", () => {
   /** A solid wall across row 2 with a single empty cell at column 5. */
   function walledGame(): GameState {
     const state = blankGame();
-    for (let col = 0; col < colsInRow(2); col++) {
+    for (let col = 0; col < colsInRow(2, DEFAULT_DIFFICULTY.cols); col++) {
       if (col !== 5) state.grid[2]![col] = { color: BLUE };
     }
     state.current = RED;
@@ -418,5 +416,64 @@ describe("threading a gap", () => {
     settle(state);
 
     expect(state.grid.slice(0, 2).flat().filter((b) => b?.color === RED)).toHaveLength(0);
+  });
+});
+
+describe("difficulty", () => {
+  test("easy, normal and hard step up in colours and width", () => {
+    const [easy, normal, hard] = DIFFICULTIES;
+
+    expect([easy!.colors.length, normal!.colors.length, hard!.colors.length]).toEqual([5, 6, 7]);
+    expect(easy!.cols).toBeLessThan(normal!.cols);
+    expect(normal!.cols).toBeLessThan(hard!.cols);
+  });
+
+  test("a board is only ever dealt its own palette", () => {
+    for (const difficulty of DIFFICULTIES) {
+      const state = createGame(difficulty, 42);
+      const dealt = new Set(state.grid.flat().filter(Boolean).map((bubble) => bubble!.color));
+
+      expect(dealt.size).toBeGreaterThan(0);
+      for (const color of dealt) expect(difficulty.colors).toContain(color);
+      expect(difficulty.colors).toContain(state.current);
+      expect(difficulty.colors).toContain(state.next);
+    }
+  });
+
+  test("new rows respect the difficulty's palette too", () => {
+    const easy = difficultyById("easy");
+    const state = createGame(easy, 3);
+
+    for (let i = 0; i < 3; i++) pushNewRows(state);
+
+    const dealt = new Set(state.grid.flat().filter(Boolean).map((bubble) => bubble!.color));
+    for (const color of dealt) expect(easy.colors).toContain(color);
+  });
+
+  test("the board and launcher are sized to the difficulty", () => {
+    for (const difficulty of DIFFICULTIES) {
+      const state = createGame(difficulty, 1);
+
+      expect(state.width).toBe(boardWidth(difficulty.cols));
+      expect(state.launcher.x).toBe(state.width / 2);
+      expect(state.grid[0]).toHaveLength(difficulty.cols);
+      expect(state.grid[1]).toHaveLength(difficulty.cols - 1);
+    }
+  });
+
+  test("a wider board bounces its shots off wider walls", () => {
+    const hard = createGame(difficultyById("hard"), 5);
+    const easy = createGame(difficultyById("easy"), 5);
+
+    // Fire flat and far to the right on both boards; each must stay inside its own wall.
+    for (const state of [easy, hard]) {
+      state.grid = createGrid(ROWS, state.difficulty.cols);
+      setAim(state, state.width * 3, state.launcher.y - 1);
+      shoot(state);
+      step(state, 1 / 240);
+
+      expect(state.projectile!.x).toBeLessThanOrEqual(state.width);
+    }
+    expect(hard.width).toBeGreaterThan(easy.width);
   });
 });
