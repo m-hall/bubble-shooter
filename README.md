@@ -1,0 +1,43 @@
+# Bubble Shooter
+
+A canvas bubble shooter for the web, built on Bun with no runtime dependencies.
+
+## Getting started
+
+```bash
+mise install
+bun install
+bun run dev
+```
+
+Then open the printed URL. Move the pointer to aim, click to shoot, `R` to restart.
+
+## How it plays
+
+Bubbles sit on a hexagonal grid. Land a bubble against two or more of its own colour
+and the whole touching cluster pops; anything left hanging with no path to the ceiling
+falls as well. Every six shots the ceiling deals a fresh row and pushes the pack down —
+let it cross the dashed line and the game ends.
+
+## Layout
+
+| Path | What it holds |
+| --- | --- |
+| `index.html` | Page shell and canvas |
+| `src/main.ts` | Input, resize, and the animation loop |
+| `src/game/constants.ts` | Board dimensions, palette, tuning values |
+| `src/game/grid.ts` | Hex grid maths, cluster and floating-bubble search |
+| `src/game/state.ts` | Game state, shooting, collisions, scoring |
+| `src/game/render.ts` | Canvas drawing and the aim guide |
+| `src/test/` | `bun test` suites over the pure game logic |
+
+## Scripts
+
+| Command | Purpose |
+| --- | --- |
+| `bun run dev` | Hot-reloading dev server |
+| `bun run build` | Bundle to `dist/` |
+| `bun test` | Unit tests |
+| `bun run typecheck` | `tsc --noEmit` |
+
+AI agents working on this repo: read [AGENTS.md](AGENTS.md) first.
