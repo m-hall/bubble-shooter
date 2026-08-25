@@ -171,7 +171,8 @@ export function render(ctx: CanvasRenderingContext2D, state: GameState): void {
   ctx.font = "11px system-ui, sans-serif";
   ctx.fillStyle = "rgba(255,255,255,0.45)";
   ctx.fillText("score", 16, BOARD_HEIGHT - 14);
-  ctx.fillText(`next row in ${state.shotsUntilNewRow}`, 70, BOARD_HEIGHT - 14);
+  const misses = state.shotsUntilNewRow;
+  ctx.fillText(`next row in ${misses} miss${misses === 1 ? "" : "es"}`, 70, BOARD_HEIGHT - 14);
 
   if (state.status === "won" || state.status === "lost") {
     ctx.fillStyle = "rgba(5,7,17,0.78)";

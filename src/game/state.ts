@@ -160,12 +160,14 @@ function land(state: GameState, p: Projectile): void {
   }
   state.grid[target.row]![target.col] = { color: p.color };
 
-  resolveMatches(state, target);
+  const popped = resolveMatches(state, target);
 
   state.current = state.next;
   state.next = randomColor(state);
 
-  if (--state.shotsUntilNewRow <= 0) pushNewRow(state);
+  // A shot that pops something buys the player time: only dead shots count
+  // toward the next row.
+  if (!popped && --state.shotsUntilNewRow <= 0) pushNewRow(state);
 
   if (state.grid.every((cells) => cells.every((bubble) => bubble === null))) {
     state.status = "won";
@@ -174,9 +176,10 @@ function land(state: GameState, p: Projectile): void {
   }
 }
 
-function resolveMatches(state: GameState, landed: Cell): void {
+/** Pops the landed bubble's cluster if it is big enough. Returns whether it popped. */
+function resolveMatches(state: GameState, landed: Cell): boolean {
   const cluster = findCluster(state.grid, landed, true);
-  if (cluster.length < MATCH_SIZE) return;
+  if (cluster.length < MATCH_SIZE) return false;
 
   for (const cell of cluster) removeBubble(state, cell, 0);
   state.score += cluster.length * 10;
@@ -184,6 +187,7 @@ function resolveMatches(state: GameState, landed: Cell): void {
   const floating = findFloating(state.grid);
   for (const cell of floating) removeBubble(state, cell, 140);
   state.score += floating.length * 25;
+  return true;
 }
 
 function removeBubble(state: GameState, cell: Cell, drift: number): void {

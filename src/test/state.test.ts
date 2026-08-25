@@ -85,6 +85,63 @@ describe("shooting", () => {
   });
 });
 
+describe("the row counter", () => {
+  /** Set up a board where a shot into the row-1 gap under col 5 completes a trio. */
+  function primed(color: (typeof COLORS)[number]) {
+    const state = blankGame();
+    state.grid[0]![5] = { color: RED };
+    state.grid[0]![6] = { color: RED };
+    state.current = color;
+    return state;
+  }
+
+  test("holds still when the shot pops a cluster", () => {
+    const state = primed(RED);
+    const before = state.shotsUntilNewRow;
+
+    const gap = cellCenter(1, 5);
+    setAim(state, gap.x, gap.y);
+    shoot(state);
+    settle(state);
+
+    expect(state.score).toBeGreaterThan(0);
+    expect(state.shotsUntilNewRow).toBe(before);
+  });
+
+  test("ticks down when the shot pops nothing", () => {
+    const state = primed(BLUE);
+    const before = state.shotsUntilNewRow;
+
+    const gap = cellCenter(1, 5);
+    setAim(state, gap.x, gap.y);
+    shoot(state);
+    settle(state);
+
+    expect(state.score).toBe(0);
+    expect(state.shotsUntilNewRow).toBe(before - 1);
+  });
+
+  test("a run of scoring shots never deals a new row", () => {
+    const state = blankGame();
+    state.grid[0]![0] = { color: BLUE }; // keeps the board from being cleared outright
+
+    for (let shot = 0; shot < SHOTS_PER_ROW + 2; shot++) {
+      state.grid[0]![5] = { color: RED };
+      state.grid[0]![6] = { color: RED };
+      state.current = RED;
+
+      const gap = cellCenter(1, 5);
+      setAim(state, gap.x, gap.y);
+      shoot(state);
+      settle(state);
+    }
+
+    expect(state.status).toBe("aiming");
+    expect(state.shotsUntilNewRow).toBe(SHOTS_PER_ROW);
+    expect(state.grid.flat().filter(Boolean)).toHaveLength(1);
+  });
+});
+
 describe("pressure", () => {
   test("a new row arrives after the shot counter runs out", () => {
     const state = blankGame();

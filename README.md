@@ -16,8 +16,9 @@ Then open the printed URL. Move the pointer to aim, click to shoot, `R` to resta
 
 Bubbles sit on a hexagonal grid. Land a bubble against two or more of its own colour
 and the whole touching cluster pops; anything left hanging with no path to the ceiling
-falls as well. Every six shots the ceiling deals a fresh row and pushes the pack down —
-let it cross the dashed line and the game ends.
+falls as well. Six shots that fail to pop anything and the ceiling deals a fresh row,
+pushing the pack down — let it cross the dashed line and the game ends. Keep scoring and
+the counter never moves, so a good run holds the ceiling off indefinitely.
 
 ## Layout
 
