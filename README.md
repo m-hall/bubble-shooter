@@ -29,8 +29,8 @@ the counter never moves, so a good run holds the ceiling off indefinitely.
 | Mode | Colours | Columns |
 | --- | --- | --- |
 | Easy | 5 | 14 |
-| Normal | 6 | 15 |
-| Hard | 7 | 16 |
+| Normal | 6 | 16 |
+| Hard | 7 | 18 |
 
 Every board starts half full, leaving the lower half to work in. Each step up adds a
 colour and widens the board. More colours means longer odds on a
