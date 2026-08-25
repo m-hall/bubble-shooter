@@ -7,6 +7,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 | --- | --- | --- | --- | --- | --- |
 | 1 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `da682b3`, `84184bb`, `bae1a54`, `8d37e81`, `211204e` | [Bootstrap the repo, tooling, logging convention, and the game](#1) |
 | 2 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `3c101b3` | [Make the bubble colours more distinct](#2) |
+| 3 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `4937fd8` | [Hold the row counter when a shot scores](#3) |
 
 ## Full prompts
 
@@ -21,3 +22,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 ### 2
 
 > the colours are way too alike, can you make them more distinct?
+
+### 3
+
+> make it so the row counter doesn't advance so long as a match is achieved on a shot
