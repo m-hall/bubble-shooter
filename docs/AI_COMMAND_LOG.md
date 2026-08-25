@@ -9,6 +9,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 | 2 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `3c101b3` | [Make the bubble colours more distinct](#2) |
 | 3 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `4937fd8` | [Hold the row counter when a shot scores](#3) |
 | 4 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `ecf9430` | [Retire exhausted colours; add a hex indicator of the pool](#4) |
+| 5 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `1206fe3` | [Remove bubbles disconnected by a new row](#5) |
 
 ## Full prompts
 
@@ -33,3 +34,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 > when a colour is completely removed, that colour should no longer appear in new rows
 >
 > on the side, there should be an indicator, in a hex pattern, of each of the different colours remaining. they will be dimmed when removed from the pool
+
+### 5
+
+> when a new row is added, check if any bubbles are disconnected and remove them
