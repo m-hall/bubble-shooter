@@ -8,6 +8,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 | 1 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `da682b3`, `84184bb`, `bae1a54`, `8d37e81`, `211204e` | [Bootstrap the repo, tooling, logging convention, and the game](#1) |
 | 2 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `3c101b3` | [Make the bubble colours more distinct](#2) |
 | 3 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `4937fd8` | [Hold the row counter when a shot scores](#3) |
+| 4 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `ecf9430` | [Retire exhausted colours; add a hex indicator of the pool](#4) |
 
 ## Full prompts
 
@@ -26,3 +27,9 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 ### 3
 
 > make it so the row counter doesn't advance so long as a match is achieved on a shot
+
+### 4
+
+> when a colour is completely removed, that colour should no longer appear in new rows
+>
+> on the side, there should be an indicator, in a hex pattern, of each of the different colours remaining. they will be dimmed when removed from the pool
