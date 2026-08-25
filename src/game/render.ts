@@ -153,6 +153,48 @@ function drawPalette(ctx: CanvasRenderingContext2D, state: GameState): void {
   ctx.fillText(`${live.size} left`, gutterCenter, originY + rowStep * paletteRows + 16);
 }
 
+const VALUE_FONT = "600 16px system-ui, sans-serif";
+const LABEL_FONT = "11px system-ui, sans-serif";
+const STAT_GAP = 18;
+
+/**
+ * Lay the readouts out left to right by measuring each one, rather than at fixed
+ * offsets — a long score used to run straight through the moves counter beside it.
+ */
+function drawStats(ctx: CanvasRenderingContext2D, state: GameState): void {
+  const misses = missesRemaining(state);
+  const rows = rowsPerPush(state);
+  const stats = [
+    { value: `${state.score}`, label: "score" },
+    { value: `${state.moves}`, label: "moves" },
+  ];
+
+  ctx.textAlign = "left";
+  let x = 16;
+
+  for (const stat of stats) {
+    ctx.font = VALUE_FONT;
+    ctx.fillStyle = "rgba(255,255,255,0.75)";
+    ctx.fillText(stat.value, x, BOARD_HEIGHT - 30);
+    const valueWidth = ctx.measureText(stat.value).width;
+
+    ctx.font = LABEL_FONT;
+    ctx.fillStyle = "rgba(255,255,255,0.45)";
+    ctx.fillText(stat.label, x, BOARD_HEIGHT - 14);
+    const labelWidth = ctx.measureText(stat.label).width;
+
+    x += Math.max(valueWidth, labelWidth) + STAT_GAP;
+  }
+
+  ctx.font = LABEL_FONT;
+  ctx.fillStyle = "rgba(255,255,255,0.45)";
+  ctx.fillText(
+    `${rows} row${rows === 1 ? "" : "s"} in ${misses} miss${misses === 1 ? "" : "es"}`,
+    x,
+    BOARD_HEIGHT - 14,
+  );
+}
+
 export function render(ctx: CanvasRenderingContext2D, state: GameState): void {
   const canvas = canvasWidth(state.difficulty.cols);
   ctx.clearRect(0, 0, canvas, BOARD_HEIGHT);
@@ -238,22 +280,7 @@ export function render(ctx: CanvasRenderingContext2D, state: GameState): void {
   ctx.textAlign = "center";
   ctx.fillText("next", nextCenter, BOARD_HEIGHT - 26);
 
-  ctx.textAlign = "left";
-  ctx.fillStyle = "rgba(255,255,255,0.75)";
-  ctx.font = "600 16px system-ui, sans-serif";
-  ctx.fillText(`${state.score}`, 16, BOARD_HEIGHT - 30);
-  ctx.fillText(`${state.moves}`, 62, BOARD_HEIGHT - 30);
-  ctx.font = "11px system-ui, sans-serif";
-  ctx.fillStyle = "rgba(255,255,255,0.45)";
-  ctx.fillText("score", 16, BOARD_HEIGHT - 14);
-  ctx.fillText("moves", 62, BOARD_HEIGHT - 14);
-  const misses = missesRemaining(state);
-  const rows = rowsPerPush(state);
-  ctx.fillText(
-    `${rows} row${rows === 1 ? "" : "s"} in ${misses} miss${misses === 1 ? "" : "es"}`,
-    120,
-    BOARD_HEIGHT - 14,
-  );
+  drawStats(ctx, state);
 
   if (state.status === "won" || state.status === "lost") {
     ctx.fillStyle = "rgba(5,7,17,0.82)";
