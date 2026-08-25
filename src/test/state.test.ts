@@ -386,9 +386,9 @@ describe("threading a gap", () => {
 
   test("a shot slightly off-centre still slips through the gap", () => {
     const state = walledGame();
-    // 4px off the middle of the gap: 32px from the neighbouring bubble's centre,
-    // inside the old 33.1px hit distance but outside the new 30.6px one.
-    setAim(state, gapX + 4, wallY);
+    // 6px off the middle of the gap leaves 30px to the neighbouring bubble's
+    // centre, clear of the 27.9px hit distance.
+    setAim(state, gapX + 6, wallY);
     shoot(state);
     settle(state);
 
@@ -412,8 +412,8 @@ describe("threading a gap", () => {
 
   test("a shot wide of the gap is still blocked", () => {
     const state = walledGame();
-    // 8px off centre leaves only 28px of clearance — inside the hit distance.
-    setAim(state, gapX + 8, wallY);
+    // 10px off centre leaves only 26px of clearance — inside the hit distance.
+    setAim(state, gapX + 10, wallY);
     shoot(state);
     settle(state);
 
