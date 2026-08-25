@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { COLORS, ROWS, SHOTS_PER_ROW } from "../game/constants.ts";
-import { cellCenter, createGrid } from "../game/grid.ts";
+import { cellCenter, colsInRow, createGrid } from "../game/grid.ts";
 import {
   availableColors,
   createGame,
@@ -160,6 +160,31 @@ describe("pressure", () => {
     expect(state.grid[1]![0]).toEqual({ color: RED });
     expect(state.grid[0]!.every((bubble) => bubble !== null)).toBe(true);
     expect(state.shotsUntilNewRow).toBe(SHOTS_PER_ROW);
+  });
+
+  test("a row push drops bubbles it strands", () => {
+    const state = blankGame();
+    // The last column only exists on even rows, so this pair is cut loose when
+    // the shift moves row 0 onto the narrower row 1.
+    state.grid[0]![11] = { color: RED };
+    state.grid[1]![10] = { color: BLUE };
+
+    pushNewRow(state);
+
+    const remaining = state.grid.flat().filter(Boolean);
+    expect(remaining).toHaveLength(colsInRow(0)); // just the freshly dealt row
+    expect(state.grid[2]![10]).toBeNull();
+  });
+
+  test("a row push keeps bubbles that are still hanging from the ceiling", () => {
+    const state = blankGame();
+    state.grid[0]![3] = { color: RED };
+    state.grid[1]![3] = { color: BLUE };
+
+    pushNewRow(state);
+
+    expect(state.grid[1]![3]).toEqual({ color: RED });
+    expect(state.grid[2]![3]).toEqual({ color: BLUE });
   });
 
   test("the game is lost when the pack reaches the launcher", () => {

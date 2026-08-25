@@ -246,6 +246,11 @@ export function pushNewRow(state: GameState): void {
     next[0]![col] = { color: pick(palette.length > 0 ? palette : COLORS, state.rng) };
   }
   state.grid = next;
+
+  // Rows alternate width, so the shift down drops the last bubble of every row
+  // that lands on a narrower one. Anything left hanging off those goes too.
+  for (const cell of findFloating(state.grid)) removeBubble(state, cell, 140);
+
   state.shotsUntilNewRow = SHOTS_PER_ROW;
   if (lowestBubbleY(state.grid) >= DEATH_LINE) state.status = "lost";
 }
