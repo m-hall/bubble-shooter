@@ -13,6 +13,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 | 6 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `81fb7a2` | [Scale rows per push and miss grace to the colours remaining](#6) |
 | 7 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `9ffd258` | [Track the top 5 runs in local storage, with moves and a reset button](#7) |
 | 8 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `d9a1665` | [Only save a score when the grid is cleared](#8) |
+| 9 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `56eeabe` | [Shrink the bubble in motion so it can slide between bubbles](#9) |
 
 ## Full prompts
 
@@ -55,3 +56,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 ### 8
 
 > don't save scores unless the grid is completely cleared
+
+### 9
+
+> lets make the ball slightly smaller while it is in motion, so that it can slide between other bubbles where there is a single space between them
