@@ -12,6 +12,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 | 5 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `1206fe3` | [Remove bubbles disconnected by a new row](#5) |
 | 6 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `81fb7a2` | [Scale rows per push and miss grace to the colours remaining](#6) |
 | 7 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `9ffd258` | [Track the top 5 runs in local storage, with moves and a reset button](#7) |
+| 8 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `d9a1665` | [Only save a score when the grid is cleared](#8) |
 
 ## Full prompts
 
@@ -50,3 +51,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 ### 7
 
 > I want to keep track of the top 5 high scores, use local storage, and keep track of the number of moves required to achieve the score. lower scores, and lower moves are better, add a reset scores button as well
+
+### 8
+
+> don't save scores unless the grid is completely cleared
