@@ -14,6 +14,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 | 7 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `9ffd258` | [Track the top 5 runs in local storage, with moves and a reset button](#7) |
 | 8 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `d9a1665` | [Only save a score when the grid is cleared](#8) |
 | 9 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `56eeabe` | [Shrink the bubble in motion so it can slide between bubbles](#9) |
+| 10 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `2c37515` | [Shrink the flying bubble further for sneaky shots](#10) |
 
 ## Full prompts
 
@@ -60,3 +61,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 ### 9
 
 > lets make the ball slightly smaller while it is in motion, so that it can slide between other bubbles where there is a single space between them
+
+### 10
+
+> make the bubble a little smaller still, I want to be able to make interesting shots that sneak through small gaps
