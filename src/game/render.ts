@@ -2,9 +2,11 @@ import {
   BOARD_HEIGHT,
   BOARD_WIDTH,
   BUBBLE_RADIUS,
+  HIT_DISTANCE,
   CANVAS_WIDTH,
   COLORS,
   DEATH_LINE,
+  PROJECTILE_RADIUS,
   PROJECTILE_SPEED,
   SIDEBAR_WIDTH,
 } from "./constants.ts";
@@ -64,13 +66,13 @@ function aimPath(state: GameState): Array<{ x: number; y: number }> {
     x += vx * stepSize;
     y += vy * stepSize;
 
-    if (x < BUBBLE_RADIUS || x > BOARD_WIDTH - BUBBLE_RADIUS) {
-      x = Math.min(Math.max(x, BUBBLE_RADIUS), BOARD_WIDTH - BUBBLE_RADIUS);
+    if (x < PROJECTILE_RADIUS || x > BOARD_WIDTH - PROJECTILE_RADIUS) {
+      x = Math.min(Math.max(x, PROJECTILE_RADIUS), BOARD_WIDTH - PROJECTILE_RADIUS);
       vx = -vx;
       points.push({ x, y });
       if (points.length > 3) break;
     }
-    if (y <= BUBBLE_RADIUS) break;
+    if (y <= PROJECTILE_RADIUS) break;
     if (occupiedNear(state, x, y)) break;
   }
   points.push({ x, y });
@@ -78,7 +80,7 @@ function aimPath(state: GameState): Array<{ x: number; y: number }> {
 }
 
 function occupiedNear(state: GameState, x: number, y: number): boolean {
-  const threshold = (BUBBLE_RADIUS * 2 * 0.92) ** 2;
+  const threshold = HIT_DISTANCE ** 2;
   for (let row = 0; row < state.grid.length; row++) {
     const cells = state.grid[row]!;
     for (let col = 0; col < cells.length; col++) {
@@ -185,7 +187,7 @@ export function render(ctx: CanvasRenderingContext2D, state: GameState): void {
     ctx.stroke();
     ctx.setLineDash([]);
     const tip = path[path.length - 1]!;
-    drawBubble(ctx, tip.x, tip.y, state.current, BUBBLE_RADIUS * 0.5, 0.35);
+    drawBubble(ctx, tip.x, tip.y, state.current, PROJECTILE_RADIUS, 0.35);
   }
 
   for (let row = 0; row < state.grid.length; row++) {
@@ -223,7 +225,8 @@ export function render(ctx: CanvasRenderingContext2D, state: GameState): void {
   ctx.fill();
 
   if (state.projectile) {
-    drawBubble(ctx, state.projectile.x, state.projectile.y, state.projectile.color);
+    // Drawn at its true, smaller size so the gaps it can thread are visible.
+    drawBubble(ctx, state.projectile.x, state.projectile.y, state.projectile.color, PROJECTILE_RADIUS);
   } else {
     drawBubble(ctx, LAUNCHER.x, LAUNCHER.y, state.current);
   }

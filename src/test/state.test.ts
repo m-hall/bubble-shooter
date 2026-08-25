@@ -369,3 +369,54 @@ describe("run outcome", () => {
     expect(state.status).toBe("aiming");
   });
 });
+
+describe("threading a gap", () => {
+  /** A solid wall across row 2 with a single empty cell at column 5. */
+  function walledGame(): GameState {
+    const state = blankGame();
+    for (let col = 0; col < colsInRow(2); col++) {
+      if (col !== 5) state.grid[2]![col] = { color: BLUE };
+    }
+    state.current = RED;
+    return state;
+  }
+
+  const wallY = cellCenter(2, 5).y;
+  const gapX = cellCenter(2, 5).x;
+
+  test("a shot slightly off-centre still slips through the gap", () => {
+    const state = walledGame();
+    // 4px off the middle of the gap: 32px from the neighbouring bubble's centre,
+    // inside the old 33.1px hit distance but outside the new 30.6px one.
+    setAim(state, gapX + 4, wallY);
+    shoot(state);
+    settle(state);
+
+    const above = state.grid.slice(0, 2).flat().filter((b) => b?.color === RED);
+    const below = state.grid.slice(3).flat().filter((b) => b?.color === RED);
+    expect(above).toHaveLength(1);
+    expect(below).toHaveLength(0);
+  });
+
+  test("a shot at the wall itself still stops below it", () => {
+    const state = walledGame();
+    setAim(state, cellCenter(2, 6).x, wallY);
+    shoot(state);
+    settle(state);
+
+    const above = state.grid.slice(0, 2).flat().filter((b) => b?.color === RED);
+    const below = state.grid.slice(3).flat().filter((b) => b?.color === RED);
+    expect(above).toHaveLength(0);
+    expect(below).toHaveLength(1);
+  });
+
+  test("a shot wide of the gap is still blocked", () => {
+    const state = walledGame();
+    // 8px off centre leaves only 28px of clearance — inside the hit distance.
+    setAim(state, gapX + 8, wallY);
+    shoot(state);
+    settle(state);
+
+    expect(state.grid.slice(0, 2).flat().filter((b) => b?.color === RED)).toHaveLength(0);
+  });
+});

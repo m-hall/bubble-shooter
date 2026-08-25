@@ -1,4 +1,13 @@
 export const BUBBLE_RADIUS = 18;
+/**
+ * A bubble in flight is treated as smaller than one at rest, both for
+ * collisions and on screen. A resting bubble exactly fills the gap between two
+ * cells, leaving no room for error; shrinking it opens a few pixels of
+ * tolerance so a well-aimed shot can slip through a one-cell channel.
+ */
+export const PROJECTILE_RADIUS = BUBBLE_RADIUS * 0.7;
+/** Centre distance at which a shot is considered to have hit a resting bubble. */
+export const HIT_DISTANCE = BUBBLE_RADIUS + PROJECTILE_RADIUS;
 export const ROW_HEIGHT = BUBBLE_RADIUS * Math.sqrt(3);
 
 /** Columns in an even (non-indented) row. Odd rows hold one fewer. */

@@ -14,7 +14,9 @@ Then open the printed URL. Move the pointer to aim, click to shoot, `R` to resta
 
 ## How it plays
 
-Bubbles sit on a hexagonal grid. Land a bubble against two or more of its own colour
+A bubble shrinks while it is in flight, so a well-aimed shot can slip through a
+one-cell channel that a resting bubble would not fit into. Bubbles sit on a hexagonal
+grid. Land a bubble against two or more of its own colour
 and the whole touching cluster pops; anything left hanging with no path to the ceiling
 falls as well. Clear the last bubble of a colour and that colour is retired — it is
 never dealt again, and its hex in the side indicator dims. Six shots that fail to pop

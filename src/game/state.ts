@@ -2,10 +2,12 @@ import {
   BOARD_HEIGHT,
   BOARD_WIDTH,
   BUBBLE_RADIUS,
+  HIT_DISTANCE,
   COLORS,
   DEATH_LINE,
   MATCH_SIZE,
   MIN_AIM_ANGLE,
+  PROJECTILE_RADIUS,
   PROJECTILE_SPEED,
   ROWS,
   MISS_GRACE,
@@ -158,7 +160,7 @@ export function step(state: GameState, dt: number): void {
   if (state.status !== "flying" || !state.projectile) return;
 
   // Sub-step so a fast bubble can never tunnel through the pack.
-  const steps = Math.max(1, Math.ceil((PROJECTILE_SPEED * dt) / (BUBBLE_RADIUS / 2)));
+  const steps = Math.max(1, Math.ceil((PROJECTILE_SPEED * dt) / (PROJECTILE_RADIUS / 2)));
   const slice = dt / steps;
 
   for (let i = 0; i < steps && state.projectile; i++) {
@@ -166,22 +168,22 @@ export function step(state: GameState, dt: number): void {
     p.x += p.vx * slice;
     p.y += p.vy * slice;
 
-    if (p.x < BUBBLE_RADIUS) {
-      p.x = BUBBLE_RADIUS;
+    if (p.x < PROJECTILE_RADIUS) {
+      p.x = PROJECTILE_RADIUS;
       p.vx = Math.abs(p.vx);
-    } else if (p.x > BOARD_WIDTH - BUBBLE_RADIUS) {
-      p.x = BOARD_WIDTH - BUBBLE_RADIUS;
+    } else if (p.x > BOARD_WIDTH - PROJECTILE_RADIUS) {
+      p.x = BOARD_WIDTH - PROJECTILE_RADIUS;
       p.vx = -Math.abs(p.vx);
     }
 
-    if (p.y <= BUBBLE_RADIUS || hitsBubble(state, p)) {
+    if (p.y <= PROJECTILE_RADIUS || hitsBubble(state, p)) {
       land(state, p);
     }
   }
 }
 
 function hitsBubble(state: GameState, p: Projectile): boolean {
-  const threshold = (BUBBLE_RADIUS * 2 * 0.92) ** 2;
+  const threshold = HIT_DISTANCE ** 2;
   for (let row = 0; row < state.grid.length; row++) {
     const cells = state.grid[row]!;
     for (let col = 0; col < cells.length; col++) {
