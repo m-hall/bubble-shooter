@@ -57,6 +57,13 @@ resize();
 
 let last = performance.now();
 function frame(now: number): void {
+  // Browsers throttle rAF in a hidden tab; freeze rather than crawling a shot
+  // forward one frame at a time.
+  if (document.hidden) {
+    last = now;
+    requestAnimationFrame(frame);
+    return;
+  }
   const dt = Math.min((now - last) / 1000, 1 / 30);
   last = now;
   step(state, dt);
