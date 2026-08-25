@@ -241,14 +241,16 @@ export function render(ctx: CanvasRenderingContext2D, state: GameState): void {
   ctx.fillStyle = "rgba(255,255,255,0.75)";
   ctx.font = "600 16px system-ui, sans-serif";
   ctx.fillText(`${state.score}`, 16, BOARD_HEIGHT - 30);
+  ctx.fillText(`${state.moves}`, 62, BOARD_HEIGHT - 30);
   ctx.font = "11px system-ui, sans-serif";
   ctx.fillStyle = "rgba(255,255,255,0.45)";
   ctx.fillText("score", 16, BOARD_HEIGHT - 14);
+  ctx.fillText("moves", 62, BOARD_HEIGHT - 14);
   const misses = missesRemaining(state);
   const rows = rowsPerPush(state);
   ctx.fillText(
     `${rows} row${rows === 1 ? "" : "s"} in ${misses} miss${misses === 1 ? "" : "es"}`,
-    70,
+    120,
     BOARD_HEIGHT - 14,
   );
 
@@ -265,7 +267,11 @@ export function render(ctx: CanvasRenderingContext2D, state: GameState): void {
     );
     ctx.font = "15px system-ui, sans-serif";
     ctx.fillStyle = "rgba(255,255,255,0.7)";
-    ctx.fillText(`Score ${state.score}`, CANVAS_WIDTH / 2, BOARD_HEIGHT / 2 + 20);
+    ctx.fillText(
+      `Score ${state.score} in ${state.moves} move${state.moves === 1 ? "" : "s"}`,
+      CANVAS_WIDTH / 2,
+      BOARD_HEIGHT / 2 + 20,
+    );
     ctx.fillText("Click or press R to play again", CANVAS_WIDTH / 2, BOARD_HEIGHT / 2 + 48);
   }
 }

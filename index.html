@@ -43,6 +43,82 @@
         font-size: 13px;
         color: rgba(232, 236, 255, 0.45);
       }
+      #scoreboard {
+        width: 100%;
+        max-width: 524px;
+        padding: 14px 16px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.04);
+      }
+      #scoreboard header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 10px;
+      }
+      #scoreboard h2 {
+        margin: 0;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: rgba(232, 236, 255, 0.55);
+      }
+      #scoreboard button {
+        font: inherit;
+        font-size: 11px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(232, 236, 255, 0.18);
+        background: transparent;
+        color: rgba(232, 236, 255, 0.6);
+        cursor: pointer;
+      }
+      #scoreboard button:hover {
+        border-color: rgba(232, 236, 255, 0.4);
+        color: rgba(232, 236, 255, 0.9);
+      }
+      #scoreboard button[data-armed="true"] {
+        border-color: #f2353c;
+        color: #ff8b90;
+      }
+      #scores {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 2px;
+        font-variant-numeric: tabular-nums;
+        font-size: 13px;
+      }
+      #scores li {
+        display: grid;
+        grid-template-columns: 1.5rem 1fr auto;
+        gap: 10px;
+        padding: 5px 8px;
+        border-radius: 6px;
+        color: rgba(232, 236, 255, 0.8);
+      }
+      #scores li:nth-child(odd) {
+        background: rgba(255, 255, 255, 0.03);
+      }
+      #scores li .rank {
+        color: rgba(232, 236, 255, 0.35);
+      }
+      #scores li .moves {
+        color: rgba(232, 236, 255, 0.5);
+      }
+      #scores li[data-fresh="true"] {
+        background: rgba(103, 232, 249, 0.14);
+        color: #e8ecff;
+      }
+      #scores li.empty {
+        display: block;
+        font-size: 12px;
+        color: rgba(232, 236, 255, 0.35);
+        background: none;
+      }
     </style>
   </head>
   <body>
@@ -50,6 +126,13 @@
       <h1>Bubble Shooter</h1>
       <canvas id="board"></canvas>
       <p>Move to aim &middot; click to shoot &middot; R to restart</p>
+      <section id="scoreboard">
+        <header>
+          <h2>Best runs &mdash; lower is better</h2>
+          <button id="reset-scores" type="button" data-armed="false">Reset</button>
+        </header>
+        <ol id="scores"></ol>
+      </section>
     </main>
     <script type="module" src="./src/main.ts"></script>
   </body>

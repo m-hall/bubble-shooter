@@ -53,6 +53,8 @@ export interface GameState {
   next: BubbleColor;
   particles: Particle[];
   score: number;
+  /** Shots fired this run — the second, tie-breaking half of a score. */
+  moves: number;
   /** Misses banked since the last push; the target it races moves with the palette. */
   missesSincePush: number;
   status: Status;
@@ -101,6 +103,7 @@ export function createGame(seed = 1): GameState {
     next: randomColor(seedState),
     particles: [],
     score: 0,
+    moves: 0,
     missesSincePush: 0,
     status: "aiming",
     aim: -Math.PI / 2,
@@ -139,6 +142,7 @@ export function setAim(state: GameState, targetX: number, targetY: number): void
 
 export function shoot(state: GameState): void {
   if (state.status !== "aiming") return;
+  state.moves++;
   state.projectile = {
     x: LAUNCHER.x,
     y: LAUNCHER.y,

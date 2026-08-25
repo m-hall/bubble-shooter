@@ -315,3 +315,28 @@ describe("difficulty scaling", () => {
     expect(missesRemaining(state)).toBe(before - 1);
   });
 });
+
+describe("move counting", () => {
+  test("each shot fired counts as one move", () => {
+    const state = blankGame();
+    keepPaletteFull(state);
+    expect(state.moves).toBe(0);
+
+    for (let i = 0; i < 3; i++) {
+      setAim(state, LAUNCHER.x, 0);
+      shoot(state);
+      settle(state);
+    }
+
+    expect(state.moves).toBe(3);
+  });
+
+  test("a blocked shot is not a move", () => {
+    const state = blankGame();
+    state.status = "lost";
+
+    shoot(state);
+
+    expect(state.moves).toBe(0);
+  });
+});

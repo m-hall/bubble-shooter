@@ -22,6 +22,12 @@ anything and the ceiling deals a fresh row,
 pushing the pack down — let it cross the dashed line and the game ends. Keep scoring and
 the counter never moves, so a good run holds the ceiling off indefinitely.
 
+## Scores
+
+The five best finished runs are kept in local storage and listed under the board. Lower
+is better on both axes: runs rank by score first, then by the moves they took. Reset
+clears the table — the button arms on the first click and wipes on the second.
+
 ## Layout
 
 | Path | What it holds |
@@ -32,6 +38,7 @@ the counter never moves, so a good run holds the ceiling off indefinitely.
 | `src/game/grid.ts` | Hex grid maths, cluster and floating-bubble search |
 | `src/game/state.ts` | Game state, shooting, collisions, scoring |
 | `src/game/render.ts` | Canvas drawing and the aim guide |
+| `src/game/scores.ts` | Top-five table and its local-storage persistence |
 | `src/test/` | `bun test` suites over the pure game logic |
 
 ## Scripts
