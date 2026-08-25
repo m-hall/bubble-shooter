@@ -60,8 +60,24 @@ export interface GameState {
 
 export const LAUNCHER = { x: BOARD_WIDTH / 2, y: BOARD_HEIGHT - 40 };
 
-function randomColor(state: Pick<GameState, "grid" | "rng">): BubbleColor {
-  const available = colorsInPlay(state.grid);
+/**
+ * Colours still in circulation: everything on the board, plus whatever the
+ * launcher is holding. Once the last bubble of a colour pops it is gone for
+ * good — nothing can put it back, so it stops being dealt.
+ */
+export function availableColors(state: {
+  grid: Grid;
+  current?: BubbleColor;
+  next?: BubbleColor;
+}): BubbleColor[] {
+  const live = new Set(colorsInPlay(state.grid));
+  if (state.current) live.add(state.current);
+  if (state.next) live.add(state.next);
+  return COLORS.filter((color) => live.has(color));
+}
+
+function randomColor(state: Pick<GameState, "grid" | "rng"> & Partial<GameState>): BubbleColor {
+  const available = availableColors(state);
   return pick(available.length > 0 ? available : COLORS, state.rng);
 }
 
@@ -225,8 +241,9 @@ export function pushNewRow(state: GameState): void {
       if (cells[col] && col < colsInRow(row + 1)) next[row + 1]![col] = cells[col]!;
     }
   }
+  const palette = availableColors({ ...state, grid: next });
   for (let col = 0; col < colsInRow(0); col++) {
-    next[0]![col] = { color: pick(COLORS, state.rng) };
+    next[0]![col] = { color: pick(palette.length > 0 ? palette : COLORS, state.rng) };
   }
   state.grid = next;
   state.shotsUntilNewRow = SHOTS_PER_ROW;

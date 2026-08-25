@@ -1,4 +1,4 @@
-import { BOARD_HEIGHT, BOARD_WIDTH } from "./game/constants.ts";
+import { BOARD_HEIGHT, CANVAS_WIDTH } from "./game/constants.ts";
 import { render } from "./game/render.ts";
 import { createGame, setAim, shoot, step } from "./game/state.ts";
 
@@ -9,9 +9,9 @@ let state = createGame(Math.floor(Math.random() * 0xffffffff));
 
 function resize(): void {
   const ratio = window.devicePixelRatio || 1;
-  canvas.width = BOARD_WIDTH * ratio;
+  canvas.width = CANVAS_WIDTH * ratio;
   canvas.height = BOARD_HEIGHT * ratio;
-  canvas.style.width = `${BOARD_WIDTH}px`;
+  canvas.style.width = `${CANVAS_WIDTH}px`;
   canvas.style.height = `${BOARD_HEIGHT}px`;
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 }
@@ -19,7 +19,7 @@ function resize(): void {
 function boardPoint(event: PointerEvent): { x: number; y: number } {
   const rect = canvas.getBoundingClientRect();
   return {
-    x: ((event.clientX - rect.left) / rect.width) * BOARD_WIDTH,
+    x: ((event.clientX - rect.left) / rect.width) * CANVAS_WIDTH,
     y: ((event.clientY - rect.top) / rect.height) * BOARD_HEIGHT,
   };
 }

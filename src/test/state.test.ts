@@ -1,7 +1,16 @@
 import { describe, expect, test } from "bun:test";
 import { COLORS, ROWS, SHOTS_PER_ROW } from "../game/constants.ts";
 import { cellCenter, createGrid } from "../game/grid.ts";
-import { createGame, LAUNCHER, pushNewRow, setAim, shoot, step, type GameState } from "../game/state.ts";
+import {
+  availableColors,
+  createGame,
+  LAUNCHER,
+  pushNewRow,
+  setAim,
+  shoot,
+  step,
+  type GameState,
+} from "../game/state.ts";
 
 const RED = COLORS[0];
 const BLUE = COLORS[3];
@@ -157,5 +166,58 @@ describe("pressure", () => {
     const state = blankGame();
     for (let i = 0; i < ROWS; i++) pushNewRow(state);
     expect(state.status).toBe("lost");
+  });
+});
+
+describe("the colour pool", () => {
+  test("counts what is on the board plus what the launcher holds", () => {
+    const state = blankGame();
+    state.grid[0]![0] = { color: RED };
+    state.current = BLUE;
+    state.next = BLUE;
+
+    expect(availableColors(state)).toEqual([RED, BLUE]);
+  });
+
+  test("a colour with no bubbles left is out of circulation", () => {
+    const state = blankGame();
+    state.grid[0]![0] = { color: RED };
+    state.current = RED;
+    state.next = RED;
+
+    expect(availableColors(state)).toEqual([RED]);
+  });
+
+  test("new rows are only dealt colours still in circulation", () => {
+    const state = blankGame();
+    state.grid[0]![0] = { color: RED };
+    state.current = RED;
+    state.next = RED;
+
+    for (let i = 0; i < 5; i++) pushNewRow(state);
+
+    const dealt = new Set(state.grid.flat().filter(Boolean).map((bubble) => bubble!.color));
+    expect([...dealt]).toEqual([RED]);
+  });
+
+  test("popping the last of a colour retires it from later rows", () => {
+    const state = blankGame();
+    state.grid[0]![5] = { color: BLUE };
+    state.grid[0]![6] = { color: BLUE };
+    state.grid[1]![8] = { color: RED }; // the survivors
+    state.grid[0]![9] = { color: RED };
+    state.current = BLUE;
+    state.next = RED;
+
+    const gap = cellCenter(1, 5);
+    setAim(state, gap.x, gap.y);
+    shoot(state);
+    settle(state);
+
+    expect(availableColors(state)).toEqual([RED]);
+
+    pushNewRow(state);
+    const dealt = new Set(state.grid[0]!.filter(Boolean).map((bubble) => bubble!.color));
+    expect([...dealt]).toEqual([RED]);
   });
 });

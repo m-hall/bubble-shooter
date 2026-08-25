@@ -13,6 +13,10 @@ export const SHOTS_PER_ROW = 6;
 export const BOARD_WIDTH = COLS * BUBBLE_RADIUS * 2;
 export const BOARD_HEIGHT = 620;
 
+/** Gutter to the right of the playfield holding the remaining-colours indicator. */
+export const SIDEBAR_WIDTH = 92;
+export const CANVAS_WIDTH = BOARD_WIDTH + SIDEBAR_WIDTH;
+
 /** Bubbles at or below this y are close enough to the launcher to lose. */
 export const DEATH_LINE = BOARD_HEIGHT - 90;
 

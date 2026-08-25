@@ -2,11 +2,14 @@ import {
   BOARD_HEIGHT,
   BOARD_WIDTH,
   BUBBLE_RADIUS,
+  CANVAS_WIDTH,
+  COLORS,
   DEATH_LINE,
   PROJECTILE_SPEED,
+  SIDEBAR_WIDTH,
 } from "./constants.ts";
 import { cellCenter } from "./grid.ts";
-import { LAUNCHER, type GameState } from "./state.ts";
+import { availableColors, LAUNCHER, type GameState } from "./state.ts";
 
 function drawBubble(
   ctx: CanvasRenderingContext2D,
@@ -87,14 +90,81 @@ function occupiedNear(state: GameState, x: number, y: number): boolean {
   return false;
 }
 
+const HEX_RADIUS = 15;
+
+function hexPath(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number): void {
+  ctx.beginPath();
+  for (let corner = 0; corner < 6; corner++) {
+    const angle = (Math.PI / 3) * corner;
+    const px = x + radius * Math.cos(angle);
+    const py = y + radius * Math.sin(angle);
+    if (corner === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+}
+
+/**
+ * The palette as a honeycomb in the gutter: two offset columns of flat-top
+ * hexes, one per colour, dimmed once that colour is out of circulation.
+ */
+function drawPalette(ctx: CanvasRenderingContext2D, state: GameState): void {
+  const live = new Set(availableColors(state));
+  const originX = BOARD_WIDTH + SIDEBAR_WIDTH / 2 - HEX_RADIUS * 0.75;
+  const originY = 132;
+  const columnStep = HEX_RADIUS * 1.5;
+  const rowStep = HEX_RADIUS * Math.sqrt(3);
+
+  ctx.textAlign = "center";
+  ctx.font = "10px system-ui, sans-serif";
+  ctx.fillStyle = "rgba(255,255,255,0.35)";
+  ctx.fillText("colours", BOARD_WIDTH + SIDEBAR_WIDTH / 2, originY - rowStep - 6);
+
+
+  COLORS.forEach((color, index) => {
+    const column = index % 2;
+    const row = Math.floor(index / 2);
+    const x = originX + column * columnStep;
+    const y = originY + row * rowStep + column * (rowStep / 2);
+    const active = live.has(color);
+
+    hexPath(ctx, x, y, HEX_RADIUS - 1.5);
+    ctx.fillStyle = active ? color : "rgba(255,255,255,0.05)";
+    ctx.fill();
+
+    if (active) {
+      const gloss = ctx.createLinearGradient(x, y - HEX_RADIUS, x, y + HEX_RADIUS);
+      gloss.addColorStop(0, "rgba(255,255,255,0.4)");
+      gloss.addColorStop(0.5, "rgba(255,255,255,0)");
+      gloss.addColorStop(1, "rgba(0,0,0,0.3)");
+      ctx.fillStyle = gloss;
+      ctx.fill();
+    }
+
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = active ? "rgba(0,0,0,0.45)" : "rgba(255,255,255,0.12)";
+    ctx.stroke();
+  });
+
+  ctx.fillStyle = "rgba(255,255,255,0.35)";
+  ctx.fillText(
+    `${live.size} left`,
+    BOARD_WIDTH + SIDEBAR_WIDTH / 2,
+    originY + rowStep * 3 + 16,
+  );
+}
+
 export function render(ctx: CanvasRenderingContext2D, state: GameState): void {
-  ctx.clearRect(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
+  ctx.clearRect(0, 0, CANVAS_WIDTH, BOARD_HEIGHT);
 
   const sky = ctx.createLinearGradient(0, 0, 0, BOARD_HEIGHT);
   sky.addColorStop(0, "#141a33");
   sky.addColorStop(1, "#050711");
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
+
+  ctx.fillStyle = "rgba(255,255,255,0.03)";
+  ctx.fillRect(BOARD_WIDTH, 0, SIDEBAR_WIDTH, BOARD_HEIGHT);
 
   ctx.strokeStyle = "rgba(255,255,255,0.12)";
   ctx.setLineDash([6, 8]);
@@ -158,11 +228,14 @@ export function render(ctx: CanvasRenderingContext2D, state: GameState): void {
     drawBubble(ctx, LAUNCHER.x, LAUNCHER.y, state.current);
   }
 
-  drawBubble(ctx, BOARD_WIDTH - 34, BOARD_HEIGHT - 34, state.next, BUBBLE_RADIUS * 0.7, 0.85);
+  drawPalette(ctx, state);
+
+  const gutterCenter = BOARD_WIDTH + SIDEBAR_WIDTH / 2;
+  drawBubble(ctx, gutterCenter, BOARD_HEIGHT - 54, state.next, BUBBLE_RADIUS * 0.8, 0.9);
   ctx.fillStyle = "rgba(255,255,255,0.45)";
   ctx.font = "11px system-ui, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText("next", BOARD_WIDTH - 34, BOARD_HEIGHT - 8);
+  ctx.fillText("next", gutterCenter, BOARD_HEIGHT - 26);
 
   ctx.textAlign = "left";
   ctx.fillStyle = "rgba(255,255,255,0.75)";
@@ -175,20 +248,20 @@ export function render(ctx: CanvasRenderingContext2D, state: GameState): void {
   ctx.fillText(`next row in ${misses} miss${misses === 1 ? "" : "es"}`, 70, BOARD_HEIGHT - 14);
 
   if (state.status === "won" || state.status === "lost") {
-    ctx.fillStyle = "rgba(5,7,17,0.78)";
-    ctx.fillRect(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
+    ctx.fillStyle = "rgba(5,7,17,0.82)";
+    ctx.fillRect(0, 0, CANVAS_WIDTH, BOARD_HEIGHT);
     ctx.textAlign = "center";
     ctx.fillStyle = "#fff";
     ctx.font = "700 34px system-ui, sans-serif";
     ctx.fillText(
       state.status === "won" ? "Board cleared!" : "Game over",
-      BOARD_WIDTH / 2,
+      CANVAS_WIDTH / 2,
       BOARD_HEIGHT / 2 - 10,
     );
     ctx.font = "15px system-ui, sans-serif";
     ctx.fillStyle = "rgba(255,255,255,0.7)";
-    ctx.fillText(`Score ${state.score}`, BOARD_WIDTH / 2, BOARD_HEIGHT / 2 + 20);
-    ctx.fillText("Click or press R to play again", BOARD_WIDTH / 2, BOARD_HEIGHT / 2 + 48);
+    ctx.fillText(`Score ${state.score}`, CANVAS_WIDTH / 2, BOARD_HEIGHT / 2 + 20);
+    ctx.fillText("Click or press R to play again", CANVAS_WIDTH / 2, BOARD_HEIGHT / 2 + 48);
   }
 }
 
