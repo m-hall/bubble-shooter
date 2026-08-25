@@ -19,7 +19,19 @@ export const DEATH_LINE = BOARD_HEIGHT - 90;
 export const PROJECTILE_SPEED = 900; // px per second
 export const MIN_AIM_ANGLE = 0.12; // radians away from horizontal
 
-export const COLORS = ["#ff4d6d", "#ffd166", "#06d6a0", "#4cc9f0", "#b388ff", "#ff9f1c"] as const;
+/**
+ * Six hues chosen to stay apart on two axes at once: they are spread around the
+ * wheel, and no two that sit near each other in hue share a brightness, so a
+ * bubble is identifiable even at a glance or with colour-vision deficiency.
+ */
+export const COLORS = [
+  "#f2353c", // red      - dark, saturated
+  "#ffd400", // yellow   - lightest
+  "#19b34a", // green    - mid, deep
+  "#1f6ef7", // blue     - dark
+  "#d23bd6", // magenta  - mid
+  "#67e8f9", // ice      - light, pale
+] as const;
 export type BubbleColor = (typeof COLORS)[number];
 
 /** Same-colour bubbles that must touch for the cluster to pop. */

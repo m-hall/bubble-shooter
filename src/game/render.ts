@@ -27,9 +27,11 @@ function drawBubble(
     y,
     radius,
   );
-  gradient.addColorStop(0, "rgba(255,255,255,0.85)");
-  gradient.addColorStop(0.35, color);
-  gradient.addColorStop(1, "rgba(0,0,0,0.35)");
+  // Keep the gloss tight: a wide highlight washes every hue toward white and
+  // makes neighbouring colours read the same.
+  gradient.addColorStop(0, "rgba(255,255,255,0.6)");
+  gradient.addColorStop(0.22, color);
+  gradient.addColorStop(1, "rgba(0,0,0,0.28)");
 
   ctx.beginPath();
   ctx.arc(x, y, radius - 1, 0, Math.PI * 2);
@@ -37,6 +39,11 @@ function drawBubble(
   ctx.fill();
   ctx.fillStyle = gradient;
   ctx.fill();
+
+  // A dark rim separates bubbles that sit shoulder to shoulder.
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = "rgba(0,0,0,0.45)";
+  ctx.stroke();
 
   ctx.restore();
 }

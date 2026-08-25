@@ -57,14 +57,10 @@ resize();
 
 let last = performance.now();
 function frame(now: number): void {
-  // Browsers throttle rAF in a hidden tab; freeze rather than crawling a shot
-  // forward one frame at a time.
-  if (document.hidden) {
-    last = now;
-    requestAnimationFrame(frame);
-    return;
-  }
-  const dt = Math.min((now - last) / 1000, 1 / 30);
+  // Browsers throttle rAF in a hidden tab, which would crawl a shot forward one
+  // frame at a time. Hold the simulation, but keep drawing so the board is
+  // already on screen when the tab comes back.
+  const dt = document.hidden ? 0 : Math.min((now - last) / 1000, 1 / 30);
   last = now;
   step(state, dt);
   render(ctx, state);
