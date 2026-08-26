@@ -45,6 +45,19 @@ achievement as one on a wide seven-colour board. Lower is better on both axes: r
 rank by score first, then by the moves they took. Reset
 clears the table — the button arms on the first click and wipes on the second.
 
+## Deployment
+
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) builds the site and
+publishes it to GitHub Pages on every push to `main`, and can be re-run by hand from the
+Actions tab. It typechecks and runs the tests first, so a red build never ships.
+
+One-time setup on the repository: **Settings → Pages → Build and deployment → Source:
+GitHub Actions**. No secrets or tokens are needed — the workflow authenticates with the
+job's own `id-token`.
+
+The bundle references its assets with relative paths, so it works unchanged whether it is
+served from a domain root or a `/<repo>/` subpath.
+
 ## Layout
 
 | Path | What it holds |
@@ -64,7 +77,7 @@ clears the table — the button arms on the first click and wipes on the second.
 | Command | Purpose |
 | --- | --- |
 | `bun run dev` | Hot-reloading dev server |
-| `bun run build` | Bundle to `dist/` |
+| `bun run build` | Bundle to a clean `dist/` |
 | `bun test` | Unit tests |
 | `bun run typecheck` | `tsc --noEmit` |
 
