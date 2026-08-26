@@ -19,6 +19,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 | 12 | 2026-08-24 | m-hall <github@mhall.ca> | claude-opus-5 | `32bae82` | [Widen each difficulty by 3 columns and start boards 50% full](#12) |
 | 13 | 2026-08-25 | m-hall <github@mhall.ca> | claude-opus-5 | `37e73f9` | [Set normal to 16 columns and hard to 18](#13) |
 | 14 | 2026-08-25 | m-hall <github@mhall.ca> | claude-opus-5 | `c53a662` | [Fix the score overlapping the moves counter](#14) |
+| 15 | 2026-08-26 | m-hall <github@mhall.ca> | claude-opus-5 | `89606cc` | [Add a GitHub Actions workflow to deploy the game](#15) |
 
 ## Full prompts
 
@@ -87,3 +88,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 ### 14
 
 > the score is sometimes overlapping the moves counter in the game board
+
+### 15
+
+> please create a github workflow so I can make a github action to deploy this
