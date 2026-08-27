@@ -26,6 +26,8 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 | 19 | 2026-08-27 | m-hall <github@mhall.ca> | claude-opus-5 | `ff9698f` | [Add an extra hard mode: wider, taller, eighth colour, stub-only guide](#19) |
 | 20 | 2026-08-27 | m-hall <github@mhall.ca> | claude-opus-5 | `787106b` | [Make the 7th and 8th colours distinct: slate grey and bronze](#20) |
 | 21 | 2026-08-27 | m-hall <github@mhall.ca> | claude-opus-5 | `4876140` | [Add one column to every difficulty](#21) |
+| 22 | 2026-08-27 | m-hall <github@mhall.ca> | claude-opus-5 | `8472ee5` | [Add a half column instead, so row shifts stop dropping bubbles](#22) |
+| 23 | 2026-08-27 | m-hall <github@mhall.ca> | claude-opus-5 | `8472ee5` | [Same instruction, corrected to "odd row" — same commit](#23) |
 
 ## Full prompts
 
@@ -122,3 +124,11 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 ### 21
 
 > can you add one column to each difficulty?
+
+### 22
+
+> instead add a 1/2 column, right now when a new row is added, a bubble in each odd column can be removed as it lies partially out of the game board
+
+### 23
+
+> instead add a 1/2 column, right now when a new row is added, a bubble in each odd row can be removed as it lies partially out of the game board
