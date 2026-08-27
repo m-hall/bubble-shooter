@@ -23,6 +23,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 | 16 | 2026-08-26 | m-hall <github@mhall.ca> | claude-opus-5 | `3e68569` | [Limit the aim guide: two bounces on normal, one plus a stub on hard](#16) |
 | 17 | 2026-08-27 | m-hall <github@mhall.ca> | claude-opus-5 | `0744d42` | [Set hard's stub to 68px and give normal the same after its second bounce](#17) |
 | 18 | 2026-08-27 | m-hall <github@mhall.ca> | claude-opus-5 | `0744d42` | [Give easy the same stub too — sent mid-turn, landed in the same commit](#18) |
+| 19 | 2026-08-27 | m-hall <github@mhall.ca> | claude-opus-5 | `ff9698f` | [Add an extra hard mode: wider, taller, eighth colour, stub-only guide](#19) |
 
 ## Full prompts
 
@@ -107,3 +108,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 ### 18
 
 > same stub for easy mode actually
+
+### 19
+
+> now I want to add an extra hard mode, it will have 2 more columns, the game will be 4 rows taller, add an extra colour, and the hint line will only show the stub, but it will be up to 96px
