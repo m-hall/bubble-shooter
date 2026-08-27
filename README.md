@@ -28,10 +28,10 @@ the counter never moves, so a good run holds the ceiling off indefinitely.
 
 | Mode | Colours | Board | Aim guide |
 | --- | --- | --- | --- |
-| Easy | 5 | 14 × 17 | 3 bounces + 68px |
-| Normal | 6 | 16 × 17 | 2 bounces + 68px |
-| Hard | 7 | 18 × 17 | 1 bounce + 68px |
-| Extra Hard | 8 | 20 × 21 | 96px stub only |
+| Easy | 5 | 15 × 17 | 3 bounces + 68px |
+| Normal | 6 | 17 × 17 | 2 bounces + 68px |
+| Hard | 7 | 19 × 17 | 1 bounce + 68px |
+| Extra Hard | 8 | 21 × 21 | 96px stub only |
 
 Every board starts half full, leaving the lower half to work in. Each step up adds a
 colour, widens the board, and shows less of the aim guide: easy follows three rebounds,
