@@ -12,11 +12,13 @@ export const PROJECTILE_RADIUS = BUBBLE_RADIUS * 0.55;
 export const HIT_DISTANCE = BUBBLE_RADIUS + PROJECTILE_RADIUS;
 export const ROW_HEIGHT = BUBBLE_RADIUS * Math.sqrt(3);
 
-/** Total rows that fit on the board before the player loses. */
-export const ROWS = 17;
+/** Rows that fit on a board of the usual height before the player loses. */
+export const STANDARD_ROWS = 17;
 /** A new board starts half full, measured against the rows that fit on it. */
 export const START_FILL = 0.5;
-export const START_ROWS = Math.round(ROWS * START_FILL);
+export function startRows(rows: number): number {
+  return Math.round(rows * START_FILL);
+}
 /**
  * Both sides of the pressure rule scale with how many colours are left, so the
  * board gets harsher as it simplifies: the player gets `colours + 1` misses of
@@ -25,7 +27,17 @@ export const START_ROWS = Math.round(ROWS * START_FILL);
 export const MISS_GRACE = 1;
 export const ROWS_PER_PUSH_BASE = 1;
 
-export const BOARD_HEIGHT = 620;
+/** Bubbles at or below this y are close enough to the launcher to lose. */
+export function deathLine(rows: number): number {
+  return rows * ROW_HEIGHT;
+}
+
+/** Room kept below the last row for the launcher and the readouts. */
+export const LAUNCHER_SPACE = 90;
+
+export function boardHeight(rows: number): number {
+  return deathLine(rows) + LAUNCHER_SPACE;
+}
 
 /** Playfield width for a board of `cols` columns; odd rows hold one fewer. */
 export function boardWidth(cols: number): number {
@@ -39,15 +51,13 @@ export function canvasWidth(cols: number): number {
 /** Gutter to the right of the playfield holding the remaining-colours indicator. */
 export const SIDEBAR_WIDTH = 92;
 
-/** Bubbles at or below this y are close enough to the launcher to lose. */
-export const DEATH_LINE = BOARD_HEIGHT - 90;
-
 export const PROJECTILE_SPEED = 900; // px per second
 export const MIN_AIM_ANGLE = 0.12; // radians away from horizontal
 
 /**
- * Pixels of aim guide drawn past the last bounce a board allows — enough to
- * read which way the shot leaves the wall, not enough to follow it home.
+ * The usual length of aim guide drawn past the last bounce a board allows —
+ * enough to read which way the shot leaves the wall, not enough to follow it
+ * home. Boards that show no bounces at all use a longer one of their own.
  */
 export const GUIDE_STUB = 68;
 
@@ -66,6 +76,7 @@ export const COLORS = [
   "#d23bd6", // magenta  - mid
   "#67e8f9", // ice      - light, pale
   "#ff8a1f", // orange   - bright, warm
+  "#a3e635", // lime     - bright, yellow-green
 ] as const;
 export type BubbleColor = (typeof COLORS)[number];
 

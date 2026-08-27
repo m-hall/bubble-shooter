@@ -26,17 +26,18 @@ the counter never moves, so a good run holds the ceiling off indefinitely.
 
 ## Difficulty
 
-| Mode | Colours | Columns |
-| --- | --- | --- |
-| Easy | 5 | 14 |
-| Normal | 6 | 16 |
-| Hard | 7 | 18 |
+| Mode | Colours | Board | Aim guide |
+| --- | --- | --- | --- |
+| Easy | 5 | 14 × 17 | 3 bounces + 68px |
+| Normal | 6 | 16 × 17 | 2 bounces + 68px |
+| Hard | 7 | 18 × 17 | 1 bounce + 68px |
+| Extra Hard | 8 | 20 × 21 | 96px stub only |
 
 Every board starts half full, leaving the lower half to work in. Each step up adds a
 colour, widens the board, and shows less of the aim guide: easy follows three rebounds,
-normal two, hard one. Every board then draws the same short stub past its last bounce —
-enough to read which way the shot leaves the wall, not enough to follow it home — so
-reading the rebound yourself becomes part of the challenge. More colours means longer odds on a
+normal two, hard one, each with a short stub past the last one — enough to read which way
+the shot leaves the wall, not enough to follow it home. Extra Hard predicts no rebound at
+all, just a longer stub off the launcher, and is four rows taller to work in. More colours means longer odds on a
 match and, because the pressure rules scale with the palette, more grace per miss but a
 bigger push when one lands. The choice is remembered between visits.
 

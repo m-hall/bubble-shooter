@@ -1,18 +1,17 @@
 import {
-  BOARD_HEIGHT,
+  boardHeight,
   boardWidth,
   BUBBLE_RADIUS,
   HIT_DISTANCE,
   COLORS,
-  DEATH_LINE,
+  deathLine,
   MATCH_SIZE,
   MIN_AIM_ANGLE,
   PROJECTILE_RADIUS,
   PROJECTILE_SPEED,
-  ROWS,
   MISS_GRACE,
   ROWS_PER_PUSH_BASE,
-  START_ROWS,
+  startRows,
   type BubbleColor,
 } from "./constants.ts";
 import {
@@ -53,6 +52,10 @@ export interface GameState {
   difficulty: Difficulty;
   /** Playfield width in pixels, fixed by the difficulty's column count. */
   width: number;
+  /** Playfield height in pixels, fixed by the difficulty's row count. */
+  height: number;
+  /** Bubbles reaching this y end the game. */
+  deathLine: number;
   launcher: { x: number; y: number };
   grid: Grid;
   projectile: Projectile | null;
@@ -95,20 +98,24 @@ function randomColor(
 
 export function createGame(difficulty: Difficulty = DEFAULT_DIFFICULTY, seed = 1): GameState {
   const rng = createRng(seed);
-  const grid = createGrid(ROWS, difficulty.cols);
+  const rows = difficulty.rows;
+  const grid = createGrid(rows, difficulty.cols);
 
-  for (let row = 0; row < START_ROWS; row++) {
+  for (let row = 0; row < startRows(rows); row++) {
     for (let col = 0; col < colsInRow(row, difficulty.cols); col++) {
       grid[row]![col] = { color: pick(difficulty.colors, rng) };
     }
   }
 
   const width = boardWidth(difficulty.cols);
+  const height = boardHeight(rows);
   const seedState = { grid, rng, difficulty };
   const state: GameState = {
     difficulty,
     width,
-    launcher: { x: width / 2, y: BOARD_HEIGHT - 40 },
+    height,
+    deathLine: deathLine(rows),
+    launcher: { x: width / 2, y: height - 40 },
     grid,
     projectile: null,
     current: randomColor(seedState),
@@ -227,7 +234,7 @@ function land(state: GameState, p: Projectile): void {
 
   if (state.grid.every((cells) => cells.every((bubble) => bubble === null))) {
     state.status = "won";
-  } else if (lowestBubbleY(state.grid) >= DEATH_LINE) {
+  } else if (lowestBubbleY(state.grid) >= state.deathLine) {
     state.status = "lost";
   }
 }
@@ -269,14 +276,15 @@ function advanceParticles(state: GameState, dt: number): void {
     particle.y += particle.vy * dt;
     particle.life -= dt * 1.2;
   }
-  state.particles = state.particles.filter((p) => p.life > 0 && p.y < BOARD_HEIGHT + 60);
+  state.particles = state.particles.filter((p) => p.life > 0 && p.y < state.height + 60);
 }
 
 /** Push every row down one and deal a single fresh row along the ceiling. */
 function dealRow(state: GameState): void {
   const cols = state.difficulty.cols;
-  const next = createGrid(ROWS, cols);
-  for (let row = ROWS - 2; row >= 0; row--) {
+  const rows = state.difficulty.rows;
+  const next = createGrid(rows, cols);
+  for (let row = rows - 2; row >= 0; row--) {
     const cells = state.grid[row]!;
     for (let col = 0; col < cells.length; col++) {
       if (cells[col] && col < colsInRow(row + 1, cols)) next[row + 1]![col] = cells[col]!;
@@ -303,7 +311,7 @@ export function pushNewRows(state: GameState): void {
 
   for (let i = 0; i < rows; i++) {
     dealRow(state);
-    if (lowestBubbleY(state.grid) >= DEATH_LINE) {
+    if (lowestBubbleY(state.grid) >= state.deathLine) {
       state.status = "lost";
       break;
     }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { boardWidth, COLORS, ROWS } from "../game/constants.ts";
+import { boardHeight, boardWidth, COLORS, deathLine, startRows } from "../game/constants.ts";
 import { DEFAULT_DIFFICULTY, DIFFICULTIES, difficultyById } from "../game/difficulty.ts";
 import { cellCenter, colsInRow, createGrid } from "../game/grid.ts";
 import {
@@ -20,7 +20,7 @@ const BLUE = COLORS[3];
 
 function blankGame(): GameState {
   const state = createGame(DEFAULT_DIFFICULTY, 7);
-  state.grid = createGrid(ROWS, DEFAULT_DIFFICULTY.cols);
+  state.grid = createGrid(DEFAULT_DIFFICULTY.rows, DEFAULT_DIFFICULTY.cols);
   state.particles = [];
   return state;
 }
@@ -213,7 +213,7 @@ describe("pressure", () => {
 
   test("the game is lost when the pack reaches the launcher", () => {
     const state = blankGame();
-    for (let i = 0; i < ROWS; i++) pushNewRows(state);
+    for (let i = 0; i < state.difficulty.rows; i++) pushNewRows(state);
     expect(state.status).toBe("lost");
   });
 });
@@ -428,15 +428,18 @@ describe("difficulty", () => {
       const filled = state.grid.filter((cells) => cells.every((bubble) => bubble !== null));
       const empty = state.grid.filter((cells) => cells.every((bubble) => bubble === null));
 
-      expect(filled.length + empty.length).toBe(ROWS);
-      expect(Math.abs(filled.length / ROWS - 0.5)).toBeLessThanOrEqual(0.05);
+      expect(filled.length + empty.length).toBe(difficulty.rows);
+      expect(filled.length).toBe(startRows(difficulty.rows));
+      expect(Math.abs(filled.length / difficulty.rows - 0.5)).toBeLessThanOrEqual(0.05);
     }
   });
 
-  test("easy, normal and hard step up in colours and width", () => {
-    const [easy, normal, hard] = DIFFICULTIES;
+  test("the modes step up in colours and width", () => {
+    const [easy, normal, hard, extra] = DIFFICULTIES;
 
-    expect([easy!.colors.length, normal!.colors.length, hard!.colors.length]).toEqual([5, 6, 7]);
+    expect(DIFFICULTIES.map((d) => d.colors.length)).toEqual([5, 6, 7, 8]);
+    expect(extra!.cols).toBe(hard!.cols + 2);
+    expect(extra!.rows).toBe(hard!.rows + 4);
     expect(easy!.cols).toBeLessThan(normal!.cols);
     expect(normal!.cols).toBeLessThan(hard!.cols);
   });
@@ -480,7 +483,7 @@ describe("difficulty", () => {
 
     // Fire flat and far to the right on both boards; each must stay inside its own wall.
     for (const state of [easy, hard]) {
-      state.grid = createGrid(ROWS, state.difficulty.cols);
+      state.grid = createGrid(state.difficulty.rows, state.difficulty.cols);
       setAim(state, state.width * 3, state.launcher.y - 1);
       shoot(state);
       step(state, 1 / 240);

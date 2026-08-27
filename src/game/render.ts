@@ -1,9 +1,6 @@
 import {
-  BOARD_HEIGHT,
   BUBBLE_RADIUS,
   canvasWidth,
-  DEATH_LINE,
-  GUIDE_STUB,
   HIT_DISTANCE,
   PROJECTILE_RADIUS,
   PROJECTILE_SPEED,
@@ -54,7 +51,7 @@ function drawBubble(
 
 /** Trace the shot, mirroring off the walls, so the player can plan bank shots. */
 export function aimPath(state: GameState): Array<{ x: number; y: number }> {
-  const maxBounces = state.difficulty.guideBounces;
+  const { guideBounces: maxBounces, guideStub } = state.difficulty;
   const points = [{ x: state.launcher.x, y: state.launcher.y }];
   let x = state.launcher.x;
   let y = state.launcher.y;
@@ -81,7 +78,7 @@ export function aimPath(state: GameState): Array<{ x: number; y: number }> {
       points.push({ x, y });
     }
 
-    if (bounces >= maxBounces && sinceLastBounce >= GUIDE_STUB) break;
+    if (bounces >= maxBounces && sinceLastBounce >= guideStub) break;
     if (y <= PROJECTILE_RADIUS) break;
     if (occupiedNear(state, x, y)) break;
   }
@@ -188,12 +185,12 @@ function drawStats(ctx: CanvasRenderingContext2D, state: GameState): void {
   for (const stat of stats) {
     ctx.font = VALUE_FONT;
     ctx.fillStyle = "rgba(255,255,255,0.75)";
-    ctx.fillText(stat.value, x, BOARD_HEIGHT - 30);
+    ctx.fillText(stat.value, x, state.height - 30);
     const valueWidth = ctx.measureText(stat.value).width;
 
     ctx.font = LABEL_FONT;
     ctx.fillStyle = "rgba(255,255,255,0.45)";
-    ctx.fillText(stat.label, x, BOARD_HEIGHT - 14);
+    ctx.fillText(stat.label, x, state.height - 14);
     const labelWidth = ctx.measureText(stat.label).width;
 
     x += Math.max(valueWidth, labelWidth) + STAT_GAP;
@@ -204,28 +201,28 @@ function drawStats(ctx: CanvasRenderingContext2D, state: GameState): void {
   ctx.fillText(
     `${rows} row${rows === 1 ? "" : "s"} in ${misses} miss${misses === 1 ? "" : "es"}`,
     x,
-    BOARD_HEIGHT - 14,
+    state.height - 14,
   );
 }
 
 export function render(ctx: CanvasRenderingContext2D, state: GameState): void {
   const canvas = canvasWidth(state.difficulty.cols);
-  ctx.clearRect(0, 0, canvas, BOARD_HEIGHT);
+  ctx.clearRect(0, 0, canvas, state.height);
 
-  const sky = ctx.createLinearGradient(0, 0, 0, BOARD_HEIGHT);
+  const sky = ctx.createLinearGradient(0, 0, 0, state.height);
   sky.addColorStop(0, "#141a33");
   sky.addColorStop(1, "#050711");
   ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, state.width, BOARD_HEIGHT);
+  ctx.fillRect(0, 0, state.width, state.height);
 
   ctx.fillStyle = "rgba(255,255,255,0.03)";
-  ctx.fillRect(state.width, 0, SIDEBAR_WIDTH, BOARD_HEIGHT);
+  ctx.fillRect(state.width, 0, SIDEBAR_WIDTH, state.height);
 
   ctx.strokeStyle = "rgba(255,255,255,0.12)";
   ctx.setLineDash([6, 8]);
   ctx.beginPath();
-  ctx.moveTo(0, DEATH_LINE);
-  ctx.lineTo(state.width, DEATH_LINE);
+  ctx.moveTo(0, state.deathLine);
+  ctx.lineTo(state.width, state.deathLine);
   ctx.stroke();
   ctx.setLineDash([]);
 
@@ -287,33 +284,33 @@ export function render(ctx: CanvasRenderingContext2D, state: GameState): void {
   drawPalette(ctx, state);
 
   const nextCenter = state.width + SIDEBAR_WIDTH / 2;
-  drawBubble(ctx, nextCenter, BOARD_HEIGHT - 54, state.next, BUBBLE_RADIUS * 0.8, 0.9);
+  drawBubble(ctx, nextCenter, state.height - 54, state.next, BUBBLE_RADIUS * 0.8, 0.9);
   ctx.fillStyle = "rgba(255,255,255,0.45)";
   ctx.font = "11px system-ui, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText("next", nextCenter, BOARD_HEIGHT - 26);
+  ctx.fillText("next", nextCenter, state.height - 26);
 
   drawStats(ctx, state);
 
   if (state.status === "won" || state.status === "lost") {
     ctx.fillStyle = "rgba(5,7,17,0.82)";
-    ctx.fillRect(0, 0, canvas, BOARD_HEIGHT);
+    ctx.fillRect(0, 0, canvas, state.height);
     ctx.textAlign = "center";
     ctx.fillStyle = "#fff";
     ctx.font = "700 34px system-ui, sans-serif";
     ctx.fillText(
       state.status === "won" ? "Board cleared!" : "Game over",
       canvas / 2,
-      BOARD_HEIGHT / 2 - 10,
+      state.height / 2 - 10,
     );
     ctx.font = "15px system-ui, sans-serif";
     ctx.fillStyle = "rgba(255,255,255,0.7)";
     ctx.fillText(
       `Score ${state.score} in ${state.moves} move${state.moves === 1 ? "" : "s"}`,
       canvas / 2,
-      BOARD_HEIGHT / 2 + 20,
+      state.height / 2 + 20,
     );
-    ctx.fillText("Click or press R to play again", canvas / 2, BOARD_HEIGHT / 2 + 48);
+    ctx.fillText("Click or press R to play again", canvas / 2, state.height / 2 + 48);
   }
 }
 

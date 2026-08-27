@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { COLORS, ROWS } from "../game/constants.ts";
+import { COLORS } from "../game/constants.ts";
 import { DEFAULT_DIFFICULTY } from "../game/difficulty.ts";
 
 const COLS = DEFAULT_DIFFICULTY.cols;
+const ROWS = DEFAULT_DIFFICULTY.rows;
 import {
   cellCenter,
   colsInRow,

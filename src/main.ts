@@ -1,4 +1,4 @@
-import { BOARD_HEIGHT, canvasWidth } from "./game/constants.ts";
+import { boardHeight, canvasWidth } from "./game/constants.ts";
 import {
   DIFFICULTIES,
   difficultyById,
@@ -97,10 +97,11 @@ function watchForGameOver(): void {
 function resize(): void {
   const ratio = window.devicePixelRatio || 1;
   const width = canvasWidth(difficulty.cols);
+  const height = boardHeight(difficulty.rows);
   canvas.width = width * ratio;
-  canvas.height = BOARD_HEIGHT * ratio;
+  canvas.height = height * ratio;
   canvas.style.width = `${width}px`;
-  canvas.style.height = `${BOARD_HEIGHT}px`;
+  canvas.style.height = `${height}px`;
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 }
 
@@ -108,7 +109,7 @@ function boardPoint(event: PointerEvent): { x: number; y: number } {
   const rect = canvas.getBoundingClientRect();
   return {
     x: ((event.clientX - rect.left) / rect.width) * canvasWidth(difficulty.cols),
-    y: ((event.clientY - rect.top) / rect.height) * BOARD_HEIGHT,
+    y: ((event.clientY - rect.top) / rect.height) * boardHeight(difficulty.rows),
   };
 }
 
@@ -139,7 +140,7 @@ function drawDifficulty(): void {
     button.type = "button";
     button.textContent = option.label;
     button.dataset.active = String(option.id === difficulty.id);
-    button.title = `${option.colors.length} colours, ${option.cols} columns`;
+    button.title = `${option.colors.length} colours, ${option.cols} × ${option.rows} board`;
     button.addEventListener("click", () => selectDifficulty(option.id));
     difficultyBar.append(button);
   }
