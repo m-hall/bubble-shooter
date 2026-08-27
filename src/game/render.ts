@@ -52,7 +52,8 @@ function drawBubble(
 }
 
 /** Trace the shot, mirroring off the walls, so the player can plan bank shots. */
-function aimPath(state: GameState): Array<{ x: number; y: number }> {
+export function aimPath(state: GameState): Array<{ x: number; y: number }> {
+  const { bounces: maxBounces, tail } = state.difficulty.guide;
   const points = [{ x: state.launcher.x, y: state.launcher.y }];
   let x = state.launcher.x;
   let y = state.launcher.y;
@@ -60,19 +61,30 @@ function aimPath(state: GameState): Array<{ x: number; y: number }> {
   let vy = Math.sin(state.aim);
   const stepSize = 6;
 
+  let bounces = 0;
+  let sinceLastBounce = 0;
+
   for (let i = 0; i < 900; i++) {
     x += vx * stepSize;
     y += vy * stepSize;
+    if (bounces >= maxBounces) sinceLastBounce += stepSize;
 
     if (x < PROJECTILE_RADIUS || x > state.width - PROJECTILE_RADIUS) {
+      // Out of bounces: stop on the wall rather than showing the rebound.
+      if (bounces >= maxBounces) break;
+
       x = Math.min(Math.max(x, PROJECTILE_RADIUS), state.width - PROJECTILE_RADIUS);
       vx = -vx;
+      bounces++;
+      sinceLastBounce = 0;
       points.push({ x, y });
-      if (points.length > 3) break;
     }
+
+    if (bounces >= maxBounces && sinceLastBounce >= tail) break;
     if (y <= PROJECTILE_RADIUS) break;
     if (occupiedNear(state, x, y)) break;
   }
+
   points.push({ x, y });
   return points;
 }
