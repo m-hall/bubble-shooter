@@ -17,7 +17,6 @@ import {
 import {
   cellCenter,
   colorsInPlay,
-  colsInRow,
   createGrid,
   findCluster,
   findFloating,
@@ -102,7 +101,7 @@ export function createGame(difficulty: Difficulty = DEFAULT_DIFFICULTY, seed = 1
   const grid = createGrid(rows, difficulty.cols);
 
   for (let row = 0; row < startRows(rows); row++) {
-    for (let col = 0; col < colsInRow(row, difficulty.cols); col++) {
+    for (let col = 0; col < difficulty.cols; col++) {
       grid[row]![col] = { color: pick(difficulty.colors, rng) };
     }
   }
@@ -287,12 +286,13 @@ function dealRow(state: GameState): void {
   for (let row = rows - 2; row >= 0; row--) {
     const cells = state.grid[row]!;
     for (let col = 0; col < cells.length; col++) {
-      if (cells[col] && col < colsInRow(row + 1, cols)) next[row + 1]![col] = cells[col]!;
+      // Rows are all the same width now, so every bubble has a home below.
+      if (cells[col]) next[row + 1]![col] = cells[col]!;
     }
   }
   const palette = availableColors({ ...state, grid: next });
   const deck = palette.length > 0 ? palette : state.difficulty.colors;
-  for (let col = 0; col < colsInRow(0, cols); col++) {
+  for (let col = 0; col < cols; col++) {
     next[0]![col] = { color: pick(deck, state.rng) };
   }
   state.grid = next;

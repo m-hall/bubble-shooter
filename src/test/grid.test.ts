@@ -1,12 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { COLORS } from "../game/constants.ts";
+import { boardWidth, BUBBLE_RADIUS, COLORS } from "../game/constants.ts";
 import { DEFAULT_DIFFICULTY } from "../game/difficulty.ts";
 
 const COLS = DEFAULT_DIFFICULTY.cols;
 const ROWS = DEFAULT_DIFFICULTY.rows;
 import {
   cellCenter,
-  colsInRow,
   createGrid,
   findCluster,
   findFloating,
@@ -18,9 +17,18 @@ const RED = COLORS[0];
 const BLUE = COLORS[3];
 
 describe("layout", () => {
-  test("odd rows are indented and one bubble narrower", () => {
-    expect(colsInRow(0, COLS)).toBe(colsInRow(1, COLS) + 1);
+  test("odd rows are indented by a radius but just as wide", () => {
+    const grid = createGrid(ROWS, COLS);
+
+    expect(grid[0]).toHaveLength(COLS);
+    expect(grid[1]).toHaveLength(COLS);
     expect(cellCenter(1, 0).x - cellCenter(0, 0).x).toBeCloseTo(18);
+  });
+
+  test("both row parities sit inside the walls", () => {
+    // Even rows are flush against the left wall, odd rows against the right.
+    expect(cellCenter(0, 0).x - BUBBLE_RADIUS).toBeCloseTo(0);
+    expect(cellCenter(1, COLS - 1).x + BUBBLE_RADIUS).toBeCloseTo(boardWidth(COLS));
   });
 
   test("neighbours are mutual across the row offset", () => {

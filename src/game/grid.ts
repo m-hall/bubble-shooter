@@ -9,13 +9,13 @@ export interface Bubble {
   color: BubbleColor;
 }
 
-/** Rows alternate width: even rows are flush left, odd rows are indented by a radius. */
-export function colsInRow(row: number, cols: number): number {
-  return row % 2 === 0 ? cols : cols - 1;
-}
-
+/**
+ * Every row holds the same number of bubbles: even rows sit flush against the
+ * left wall, odd rows are indented by a radius and reach into the board's half
+ * column. Equal widths mean a row shift never has to drop a bubble.
+ */
 export function isInside(row: number, col: number, rows: number, cols: number): boolean {
-  return row >= 0 && row < rows && col >= 0 && col < colsInRow(row, cols);
+  return row >= 0 && row < rows && col >= 0 && col < cols;
 }
 
 export function cellCenter(row: number, col: number): { x: number; y: number } {
@@ -42,9 +42,7 @@ export function neighbors(row: number, col: number): Cell[] {
 export type Grid = (Bubble | null)[][];
 
 export function createGrid(rows: number, cols: number): Grid {
-  return Array.from({ length: rows }, (_, row) =>
-    Array<Bubble | null>(colsInRow(row, cols)).fill(null),
-  );
+  return Array.from({ length: rows }, () => Array<Bubble | null>(cols).fill(null));
 }
 
 export function bubbleAt(grid: Grid, row: number, col: number): Bubble | null {

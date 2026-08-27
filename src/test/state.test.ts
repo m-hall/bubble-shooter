@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { boardHeight, boardWidth, COLORS, deathLine, startRows } from "../game/constants.ts";
 import { DEFAULT_DIFFICULTY, DIFFICULTIES, difficultyById } from "../game/difficulty.ts";
-import { cellCenter, colsInRow, createGrid } from "../game/grid.ts";
+import { cellCenter, createGrid, findFloating } from "../game/grid.ts";
 import {
   availableColors,
   createGame,
@@ -179,24 +179,46 @@ describe("pressure", () => {
     expect(state.missesSincePush).toBe(0);
   });
 
-  test("a row push drops bubbles it strands", () => {
+  test("a push keeps every bubble, including the last of a row", () => {
     const state = blankGame();
     keepPaletteFull(state);
-    // The last column only exists on even rows, so this pair is cut loose when
-    // the shift moves row 0 onto the narrower row 1.
-    const lastEven = colsInRow(0, state.difficulty.cols) - 1;
-    const lastOdd = colsInRow(1, state.difficulty.cols) - 1;
-    state.grid[0]![lastEven] = { color: RED };
-    state.grid[1]![lastOdd] = { color: BLUE };
+    const cols = state.difficulty.cols;
+    // A full row, so the shift has to find a home for the rightmost bubble too.
+    for (let col = 0; col < cols; col++) state.grid[0]![col] = { color: RED };
 
     pushNewRows(state);
 
-    const remaining = state.grid.flat().filter(Boolean);
-    // The freshly dealt row, plus the palette markers that shifted down intact.
-    expect(remaining).toHaveLength(
-      colsInRow(0, DEFAULT_DIFFICULTY.cols) + state.difficulty.colors.length,
-    );
-    expect(state.grid[2]![lastOdd]).toBeNull();
+    // The row that shifted down, intact, plus the freshly dealt one on top.
+    expect(state.grid[1]!.filter(Boolean)).toHaveLength(cols);
+    expect(state.grid[0]!.filter(Boolean)).toHaveLength(cols);
+    expect(state.grid[1]![cols - 1]).toEqual({ color: RED });
+  });
+
+  test("a row push drops bubbles the parity shift strands", () => {
+    const state = blankGame();
+    keepPaletteFull(state); // full palette, so the push deals a single row
+    state.grid[1]![4] = { color: RED }; // held up by the row above it
+    state.grid[2]![5] = { color: BLUE }; // hangs off (1,4) and nothing else
+
+    pushNewRows(state);
+
+    // Equal row widths mean nothing is lost to the wall any more, but the row
+    // parities still swap under the pack: (1,4) keeps its link upward while
+    // (2,5) loses its only neighbour and falls.
+    expect(state.grid[2]![4]).toEqual({ color: RED });
+    expect(state.grid[3]![5]).toBeNull();
+    expect(findFloating(state.grid)).toEqual([]);
+  });
+
+  test("a push never leaves a floating bubble behind", () => {
+    for (const difficulty of DIFFICULTIES) {
+      const state = createGame(difficulty, 21);
+
+      for (let i = 0; i < 4; i++) {
+        pushNewRows(state);
+        expect(findFloating(state.grid)).toEqual([]);
+      }
+    }
   });
 
   test("a row push keeps bubbles that are still hanging from the ceiling", () => {
@@ -374,7 +396,7 @@ describe("threading a gap", () => {
   /** A solid wall across row 2 with a single empty cell at column 5. */
   function walledGame(): GameState {
     const state = blankGame();
-    for (let col = 0; col < colsInRow(2, DEFAULT_DIFFICULTY.cols); col++) {
+    for (let col = 0; col < DEFAULT_DIFFICULTY.cols; col++) {
       if (col !== 5) state.grid[2]![col] = { color: BLUE };
     }
     state.current = RED;
@@ -473,7 +495,7 @@ describe("difficulty", () => {
       expect(state.width).toBe(boardWidth(difficulty.cols));
       expect(state.launcher.x).toBe(state.width / 2);
       expect(state.grid[0]).toHaveLength(difficulty.cols);
-      expect(state.grid[1]).toHaveLength(difficulty.cols - 1);
+      expect(state.grid[1]).toHaveLength(difficulty.cols); // the half column, not one fewer
     }
   });
 

@@ -39,9 +39,14 @@ export function boardHeight(rows: number): number {
   return deathLine(rows) + LAUNCHER_SPACE;
 }
 
-/** Playfield width for a board of `cols` columns; odd rows hold one fewer. */
+/**
+ * Playfield width: `cols` full cells plus the half cell that the indent of every
+ * odd row needs. Without that half column an odd row's last bubble would hang
+ * over the wall, so odd rows had to hold one fewer — and every row shift then
+ * pushed the last even-row bubble off a board with no room for it.
+ */
 export function boardWidth(cols: number): number {
-  return cols * BUBBLE_RADIUS * 2;
+  return cols * BUBBLE_RADIUS * 2 + BUBBLE_RADIUS;
 }
 
 export function canvasWidth(cols: number): number {
