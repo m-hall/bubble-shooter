@@ -41,6 +41,13 @@ all, just a longer stub off the launcher, and is four rows taller to work in. Mo
 match and, because the pressure rules scale with the palette, more grace per miss but a
 bigger push when one lands. The choice is remembered between visits.
 
+## Colours
+
+The first six colours are vivid hues spread around the wheel, with no two similar hues
+sharing a brightness. Six is about the limit for hues that stay separable at bubble size,
+so the seventh and eighth are deliberately desaturated instead — a neutral grey and a
+warm brown — which no vivid colour can be mistaken for.
+
 ## Scores
 
 Only a cleared board is recorded — losing runs leave no trace. Each difficulty keeps its

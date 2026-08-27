@@ -62,21 +62,23 @@ export const MIN_AIM_ANGLE = 0.12; // radians away from horizontal
 export const GUIDE_STUB = 68;
 
 /**
- * Hues chosen to stay apart on two axes at once: they are spread around the
- * wheel, and no two that sit near each other in hue share a brightness, so a
- * bubble is identifiable even at a glance or with colour-vision deficiency.
- * Order matters — difficulties take the first N, so the pair that crowds the
- * warm end (red and orange) is only ever together on the hardest board.
+/**
+ * Colours chosen to stay apart on more than one axis: the first six are vivid
+ * hues spread around the wheel, and no two that sit near each other in hue
+ * share a brightness. Six is about as many hues as stay reliably separable at
+ * bubble size, so the last two are deliberately *desaturated* instead — a
+ * neutral and a warm brown, which no vivid hue can be mistaken for. Order
+ * matters: difficulties take the first N.
  */
 export const COLORS = [
-  "#f2353c", // red      - dark, saturated
-  "#ffd400", // yellow   - lightest
-  "#19b34a", // green    - mid, deep
-  "#1f6ef7", // blue     - dark
-  "#d23bd6", // magenta  - mid
-  "#67e8f9", // ice      - light, pale
-  "#ff8a1f", // orange   - bright, warm
-  "#a3e635", // lime     - bright, yellow-green
+  "#f2353c", // red      - vivid, dark
+  "#ffd400", // yellow   - vivid, lightest
+  "#19b34a", // green    - vivid, deep
+  "#1f6ef7", // blue     - vivid, dark
+  "#d23bd6", // magenta  - vivid, mid
+  "#67e8f9", // ice      - vivid, light and pale
+  "#9ca3af", // slate    - near-neutral grey, mid-light
+  "#a9713d", // bronze   - desaturated warm, dark
 ] as const;
 export type BubbleColor = (typeof COLORS)[number];
 
