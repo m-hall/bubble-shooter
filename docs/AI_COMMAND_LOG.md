@@ -21,6 +21,8 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 | 14 | 2026-08-25 | m-hall <github@mhall.ca> | claude-opus-5 | `c53a662` | [Fix the score overlapping the moves counter](#14) |
 | 15 | 2026-08-26 | m-hall <github@mhall.ca> | claude-opus-5 | `89606cc` | [Add a GitHub Actions workflow to deploy the game](#15) |
 | 16 | 2026-08-26 | m-hall <github@mhall.ca> | claude-opus-5 | `3e68569` | [Limit the aim guide: two bounces on normal, one plus a stub on hard](#16) |
+| 17 | 2026-08-27 | m-hall <github@mhall.ca> | claude-opus-5 | `0744d42` | [Set hard's stub to 68px and give normal the same after its second bounce](#17) |
+| 18 | 2026-08-27 | m-hall <github@mhall.ca> | claude-opus-5 | `0744d42` | [Give easy the same stub too — sent mid-turn, landed in the same commit](#18) |
 
 ## Full prompts
 
@@ -97,3 +99,11 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 ### 16
 
 > can you make it so the hint line stops at the second bounce on normal, and has only a short extension after the first bounce on hard
+
+### 17
+
+> lets make the hard mode stub 68px, and lets add the same to normal mode after the second bounce
+
+### 18
+
+> same stub for easy mode actually
