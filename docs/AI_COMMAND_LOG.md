@@ -20,6 +20,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 | 13 | 2026-08-25 | m-hall <github@mhall.ca> | claude-opus-5 | `37e73f9` | [Set normal to 16 columns and hard to 18](#13) |
 | 14 | 2026-08-25 | m-hall <github@mhall.ca> | claude-opus-5 | `c53a662` | [Fix the score overlapping the moves counter](#14) |
 | 15 | 2026-08-26 | m-hall <github@mhall.ca> | claude-opus-5 | `89606cc` | [Add a GitHub Actions workflow to deploy the game](#15) |
+| 16 | 2026-08-26 | m-hall <github@mhall.ca> | claude-opus-5 | `3e68569` | [Limit the aim guide: two bounces on normal, one plus a stub on hard](#16) |
 
 ## Full prompts
 
@@ -92,3 +93,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 ### 15
 
 > please create a github workflow so I can make a github action to deploy this
+
+### 16
+
+> can you make it so the hint line stops at the second bounce on normal, and has only a short extension after the first bounce on hard
