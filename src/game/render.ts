@@ -3,6 +3,7 @@ import {
   BUBBLE_RADIUS,
   canvasWidth,
   DEATH_LINE,
+  GUIDE_STUB,
   HIT_DISTANCE,
   PROJECTILE_RADIUS,
   PROJECTILE_SPEED,
@@ -53,7 +54,7 @@ function drawBubble(
 
 /** Trace the shot, mirroring off the walls, so the player can plan bank shots. */
 export function aimPath(state: GameState): Array<{ x: number; y: number }> {
-  const { bounces: maxBounces, tail } = state.difficulty.guide;
+  const maxBounces = state.difficulty.guideBounces;
   const points = [{ x: state.launcher.x, y: state.launcher.y }];
   let x = state.launcher.x;
   let y = state.launcher.y;
@@ -80,7 +81,7 @@ export function aimPath(state: GameState): Array<{ x: number; y: number }> {
       points.push({ x, y });
     }
 
-    if (bounces >= maxBounces && sinceLastBounce >= tail) break;
+    if (bounces >= maxBounces && sinceLastBounce >= GUIDE_STUB) break;
     if (y <= PROJECTILE_RADIUS) break;
     if (occupiedNear(state, x, y)) break;
   }

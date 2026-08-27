@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { PROJECTILE_RADIUS, ROWS } from "../game/constants.ts";
-import { difficultyById } from "../game/difficulty.ts";
+import { GUIDE_STUB, PROJECTILE_RADIUS, ROWS } from "../game/constants.ts";
+import { DIFFICULTIES, difficultyById, type DifficultyId } from "../game/difficulty.ts";
 import { createGrid } from "../game/grid.ts";
 import { aimPath } from "../game/render.ts";
 import { createGame, setAim, type GameState } from "../game/state.ts";
 
 /** An empty board, so the guide is limited only by the walls and the ceiling. */
-function clearBoard(id: "easy" | "normal" | "hard"): GameState {
+function clearBoard(id: DifficultyId): GameState {
   const state = createGame(difficultyById(id), 1);
   state.grid = createGrid(ROWS, state.difficulty.cols);
   return state;
@@ -17,70 +17,53 @@ function aimShallow(state: GameState): void {
   setAim(state, state.launcher.x + 400, state.launcher.y - 60);
 }
 
-const onWall = (state: GameState, point: { x: number }) =>
-  Math.abs(point.x - PROJECTILE_RADIUS) < 0.01 ||
-  Math.abs(point.x - (state.width - PROJECTILE_RADIUS)) < 0.01;
-
 /** Points between the launcher and the end of the line are wall bounces. */
 const bounceCount = (path: Array<{ x: number; y: number }>) => path.length - 2;
 
-describe("aim guide", () => {
-  test("normal stops dead on the second bounce", () => {
-    const state = clearBoard("normal");
-    aimShallow(state);
-    const path = aimPath(state);
+/** Distance drawn beyond the final bounce the board allows. */
+function shallowShot(id: DifficultyId): { bounces: number; stub: number } {
+  const state = clearBoard(id);
+  aimShallow(state);
+  const path = aimPath(state);
+  const bounce = path.at(-2)!;
+  const end = path.at(-1)!;
+  return {
+    bounces: bounceCount(path),
+    stub: Math.hypot(end.x - bounce.x, end.y - bounce.y),
+  };
+}
 
-    expect(bounceCount(path)).toBe(2);
-    // The line ends exactly where it met the wall: no rebound is drawn.
-    const end = path.at(-1)!;
-    const secondBounce = path.at(-2)!;
-    expect(onWall(state, end)).toBe(true);
-    expect(end.x).toBeCloseTo(secondBounce.x, 5);
-    expect(end.y).toBeCloseTo(secondBounce.y, 5);
+describe("aim guide", () => {
+  test("each difficulty follows a different number of bounces", () => {
+    expect(shallowShot("easy").bounces).toBe(3);
+    expect(shallowShot("normal").bounces).toBe(2);
+    expect(shallowShot("hard").bounces).toBe(1);
   });
 
-  test("hard shows one bounce and only a short stub past it", () => {
+  test("every difficulty draws the same stub past its last bounce", () => {
+    for (const difficulty of DIFFICULTIES) {
+      const { stub } = shallowShot(difficulty.id);
+
+      // Traced in 6px steps, so the stub overshoots by at most one step.
+      expect(stub).toBeGreaterThanOrEqual(GUIDE_STUB);
+      expect(stub).toBeLessThanOrEqual(GUIDE_STUB + 6);
+    }
+  });
+
+  test("the guide stops rather than showing a bounce it is not allowed", () => {
     const state = clearBoard("hard");
     aimShallow(state);
     const path = aimPath(state);
-
-    expect(bounceCount(path)).toBe(1);
-    const bounce = path.at(-2)!;
     const end = path.at(-1)!;
-    const stub = Math.hypot(end.x - bounce.x, end.y - bounce.y);
 
-    expect(stub).toBeGreaterThan(0);
-    expect(stub).toBeLessThanOrEqual(state.difficulty.guide.tail + 6);
-  });
-
-  test("easy follows the rebound further than the harder boards", () => {
-    const shallowBounces = (id: "easy" | "normal" | "hard") => {
-      const state = clearBoard(id);
-      aimShallow(state);
-      return bounceCount(aimPath(state));
-    };
-
-    expect(shallowBounces("easy")).toBe(3);
-    expect(shallowBounces("easy")).toBeGreaterThan(shallowBounces("normal"));
-    expect(shallowBounces("normal")).toBeGreaterThan(shallowBounces("hard"));
-  });
-
-  test("easy runs on past its last bounce, rather than stopping on the wall", () => {
-    const state = clearBoard("easy");
-    aimShallow(state);
-    const path = aimPath(state);
-
-    // Unlike normal, the line carries on after the final bounce it is allowed.
-    const lastBounce = path.at(-2)!;
-    const end = path.at(-1)!;
-    expect(Math.hypot(end.x - lastBounce.x, end.y - lastBounce.y)).toBeGreaterThan(
-      difficultyById("hard").guide.tail,
-    );
+    // One bounce and a stub: the line must not have reached the far wall again.
+    expect(end.x).toBeGreaterThan(PROJECTILE_RADIUS + GUIDE_STUB);
+    expect(end.x).toBeLessThan(state.width - PROJECTILE_RADIUS);
   });
 
   test("a shot that never reaches a wall is unaffected by the limit", () => {
-    for (const id of ["easy", "normal", "hard"] as const) {
-      const state = clearBoard(id);
+    for (const difficulty of DIFFICULTIES) {
+      const state = clearBoard(difficulty.id);
       setAim(state, state.launcher.x, 0); // straight up
 
       const path = aimPath(state);

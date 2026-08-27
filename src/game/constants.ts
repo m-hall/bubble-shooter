@@ -46,6 +46,12 @@ export const PROJECTILE_SPEED = 900; // px per second
 export const MIN_AIM_ANGLE = 0.12; // radians away from horizontal
 
 /**
+ * Pixels of aim guide drawn past the last bounce a board allows — enough to
+ * read which way the shot leaves the wall, not enough to follow it home.
+ */
+export const GUIDE_STUB = 68;
+
+/**
  * Hues chosen to stay apart on two axes at once: they are spread around the
  * wheel, and no two that sit near each other in hue share a brightness, so a
  * bubble is identifiable even at a glance or with colour-vision deficiency.

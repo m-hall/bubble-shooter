@@ -33,9 +33,10 @@ the counter never moves, so a good run holds the ceiling off indefinitely.
 | Hard | 7 | 18 |
 
 Every board starts half full, leaving the lower half to work in. Each step up adds a
-colour, widens the board, and shows less of the aim guide: easy traces up to three
-rebounds, normal stops dead on the second bounce, and hard shows one bounce and only a
-short stub past it — so reading the rebound yourself becomes part of the challenge. More colours means longer odds on a
+colour, widens the board, and shows less of the aim guide: easy follows three rebounds,
+normal two, hard one. Every board then draws the same short stub past its last bounce —
+enough to read which way the shot leaves the wall, not enough to follow it home — so
+reading the rebound yourself becomes part of the challenge. More colours means longer odds on a
 match and, because the pressure rules scale with the palette, more grace per miss but a
 bigger push when one lands. The choice is remembered between visits.
 

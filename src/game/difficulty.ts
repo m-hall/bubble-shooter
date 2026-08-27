@@ -2,22 +2,15 @@ import { COLORS, type BubbleColor } from "./constants.ts";
 
 export type DifficultyId = "easy" | "normal" | "hard";
 
-/** How far the aim guide is allowed to predict. */
-export interface AimGuide {
-  /** Wall bounces the line may follow. */
-  bounces: number;
-  /**
-   * Pixels drawn beyond the last allowed bounce. Zero stops the line dead on
-   * the wall; Infinity lets it run on until it meets a bubble or the ceiling.
-   */
-  tail: number;
-}
-
 export interface Difficulty {
   id: DifficultyId;
   label: string;
-  /** Reading the rebound is part of the challenge, so harder boards show less of it. */
-  guide: AimGuide;
+  /**
+   * Wall bounces the aim guide may follow. Reading the rebound is part of the
+   * challenge, so harder boards show fewer of them; every board then draws the
+   * same GUIDE_STUB past the last one.
+   */
+  guideBounces: number;
   /** The palette this board deals from — the first N of the full colour list. */
   colors: readonly BubbleColor[];
   /** Columns in an even row; odd rows hold one fewer. */
@@ -31,21 +24,21 @@ export const DIFFICULTIES: readonly Difficulty[] = [
     label: "Easy",
     colors: COLORS.slice(0, 5),
     cols: 14,
-    guide: { bounces: 3, tail: Infinity },
+    guideBounces: 3,
   },
   {
     id: "normal",
     label: "Normal",
     colors: COLORS.slice(0, 6),
     cols: 16,
-    guide: { bounces: 2, tail: 0 },
+    guideBounces: 2,
   },
   {
     id: "hard",
     label: "Hard",
     colors: COLORS.slice(0, 7),
     cols: 18,
-    guide: { bounces: 1, tail: 42 },
+    guideBounces: 1,
   },
 ];
 
