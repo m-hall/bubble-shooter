@@ -25,6 +25,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 | 18 | 2026-08-27 | m-hall <github@mhall.ca> | claude-opus-5 | `0744d42` | [Give easy the same stub too — sent mid-turn, landed in the same commit](#18) |
 | 19 | 2026-08-27 | m-hall <github@mhall.ca> | claude-opus-5 | `ff9698f` | [Add an extra hard mode: wider, taller, eighth colour, stub-only guide](#19) |
 | 20 | 2026-08-27 | m-hall <github@mhall.ca> | claude-opus-5 | `787106b` | [Make the 7th and 8th colours distinct: slate grey and bronze](#20) |
+| 21 | 2026-08-27 | m-hall <github@mhall.ca> | claude-opus-5 | `4876140` | [Add one column to every difficulty](#21) |
 
 ## Full prompts
 
@@ -117,3 +118,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 ### 20
 
 > the new colour is way too close to other colours, can you make it and the previous colour more distinct? I've been having trouble with that one as well
+
+### 21
+
+> can you add one column to each difficulty?
