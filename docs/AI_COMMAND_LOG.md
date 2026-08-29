@@ -30,6 +30,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 | 23 | 2026-08-27 | m-hall <github@mhall.ca> | claude-opus-5 | `8472ee5` | [Same instruction, corrected to "odd row" — same commit](#23) |
 | 24 | 2026-08-29 | Claude <noreply@anthropic.com> | claude-opus-5 | `316a692` | [Hold to aim, shoot on release, cancel below the board](#24) |
 | 25 | 2026-08-29 | Claude <noreply@anthropic.com> | claude-opus-5 | `94856cf` | [Scale the board to fit a small screen, keeping its ratio](#25) |
+| 26 | 2026-08-29 | Claude <noreply@anthropic.com> | claude-opus-5 | `a04c913` | [Stop iOS selecting the text around the board while aiming](#26) |
 
 ## Full prompts
 
@@ -142,3 +143,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 ### 25
 
 > Now let's fix the small screen behaviour. Let's make it so if the screen is smaller than the game, it shrinks the game to fit keeping the same ratio
+
+### 26
+
+> On my iPhone, when I'm aiming it keeps causing the what appears to be text selection around the canvas. Can you prevent that on the game board? I believe you can do it with just css
