@@ -32,6 +32,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 | 25 | 2026-08-29 | Claude <noreply@anthropic.com> | claude-opus-5 | `94856cf` | [Scale the board to fit a small screen, keeping its ratio](#25) |
 | 26 | 2026-08-29 | Claude <noreply@anthropic.com> | claude-opus-5 | `a04c913` | [Stop iOS selecting the text around the board while aiming](#26) |
 | 27 | 2026-08-29 | Claude <noreply@anthropic.com> | claude-opus-5 | `d9f4962` | [Add a landing lens for touch aiming, past the guide's reach](#27) |
+| 28 | 2026-08-29 | Claude <noreply@anthropic.com> | claude-opus-5 | `7206edd` | [Move the lens above the play area and add a setting for it](#28) |
 
 ## Full prompts
 
@@ -152,3 +153,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 ### 27
 
 > On touch screens, can we add a little zoom bubble where the ball is expected to land? Show the location even if it is beyond the reach of the hint
+
+### 28
+
+> Can you make it so the zoom bubble appears outside of the play area, where possible? Preferably above it. I would also like to add a setting to turn it on or off, and an option to show it when the touch lingers for more than a set timeout, in increments of 0.5, from 0 to 2 seconds
