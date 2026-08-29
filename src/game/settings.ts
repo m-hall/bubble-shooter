@@ -1,3 +1,4 @@
+import type { AimMode } from "./aiming.ts";
 import type { ScoreStore } from "./scores.ts";
 
 /**
@@ -60,6 +61,32 @@ export function saveLens(store: ScoreStore | null, settings: LensSettings): void
   if (!store) return;
   try {
     store.setItem(LENS_KEY, JSON.stringify(settings));
+  } catch {
+    // Not remembering the choice is harmless.
+  }
+}
+
+export const DEFAULT_AIM: AimMode = "release";
+export const AIM_KEY = "bubble-shooter.aim";
+
+/** Anything that is not one of the two modes reads as the default. */
+export function readAim(raw: string | null): AimMode {
+  return raw === "button" || raw === "release" ? raw : DEFAULT_AIM;
+}
+
+export function loadAim(store: ScoreStore | null): AimMode {
+  if (!store) return DEFAULT_AIM;
+  try {
+    return readAim(store.getItem(AIM_KEY));
+  } catch {
+    return DEFAULT_AIM;
+  }
+}
+
+export function saveAim(store: ScoreStore | null, mode: AimMode): void {
+  if (!store) return;
+  try {
+    store.setItem(AIM_KEY, mode);
   } catch {
     // Not remembering the choice is harmless.
   }

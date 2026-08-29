@@ -23,6 +23,15 @@ export interface AimHold {
 /** What lifting the pointer should do. */
 export type AimRelease = "shoot" | "restart" | "none";
 
+/**
+ * How a touch fires. Lifting the finger is the quick way — aim and shot are one
+ * gesture — but the finger is over the board right up to the moment the shot
+ * leaves, and the last thing it does before firing is move. `button` splits the
+ * two: the touch only ever aims, the aim stays put when the finger lifts, and a
+ * button of its own fires it once the board can be seen again.
+ */
+export type AimMode = "release" | "button";
+
 export function beginHold(pointerId: number, finished: boolean, now: number): AimHold {
   return { pointerId, restarting: finished, cancelled: false, began: now };
 }
@@ -52,7 +61,10 @@ export function lensDue(hold: AimHold, now: number, delay: number): boolean {
   return !hold.cancelled && now - hold.began >= delay * 1000;
 }
 
-export function releaseHold(hold: AimHold): AimRelease {
+export function releaseHold(hold: AimHold, mode: AimMode = "release"): AimRelease {
   if (hold.cancelled) return "none";
-  return hold.restarting ? "restart" : "shoot";
+  // A finished board replays on a tap whichever way shots are fired: there is
+  // no aim to leave standing, and the shoot button has nothing to fire.
+  if (hold.restarting) return "restart";
+  return mode === "button" ? "none" : "shoot";
 }

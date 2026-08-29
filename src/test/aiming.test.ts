@@ -100,6 +100,22 @@ describe("press and hold aiming", () => {
     expect(lensDue(hold, 10_000, 0)).toBe(false);
   });
 
+  test("with a shoot button, lifting the finger leaves the aim standing", () => {
+    const hold = beginHold(POINTER, false, 0);
+
+    expect(releaseHold(hold, "button")).toBe("none");
+    // The same hold fires the moment the mode is the other one.
+    expect(releaseHold(hold, "release")).toBe("shoot");
+    expect(releaseHold(hold)).toBe("shoot");
+  });
+
+  test("a finished board is replayed by a tap either way", () => {
+    const hold = beginHold(POINTER, true, 0);
+
+    expect(releaseHold(hold, "button")).toBe("restart");
+    expect(releaseHold(hold, "release")).toBe("restart");
+  });
+
   test("a cancelled hold on a finished board does not replay it either", () => {
     const state = board();
     const hold = trackHold(beginHold(POINTER, true, 0), state.height + 10, state.height);

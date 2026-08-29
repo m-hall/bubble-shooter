@@ -11,6 +11,7 @@ import {
   releaseHold,
   trackHold,
   type AimHold,
+  type AimMode,
 } from "./game/aiming.ts";
 import { fitScale, type Size } from "./game/layout.ts";
 import { render } from "./game/render.ts";
@@ -26,7 +27,9 @@ import {
   LENS_DELAY_MAX,
   LENS_DELAY_STEP,
   lensDelay,
+  loadAim,
   loadLens,
+  saveAim,
   saveLens,
   type LensSettings,
 } from "./game/settings.ts";
@@ -40,6 +43,9 @@ const scoreList = document.querySelector<HTMLOListElement>("#scores")!;
 const resetButton = document.querySelector<HTMLButtonElement>("#reset-scores")!;
 const difficultyBar = document.querySelector<HTMLDivElement>("#difficulty")!;
 const settingsRow = document.querySelector<HTMLElement>("#settings")!;
+const aimModeBar = document.querySelector<HTMLElement>("#aim-modes")!;
+const shootButton = document.querySelector<HTMLButtonElement>("#shoot")!;
+const hint = document.querySelector<HTMLParagraphElement>("#hint")!;
 const lensToggle = document.querySelector<HTMLInputElement>("#lens-on")!;
 const lensDelayInput = document.querySelector<HTMLInputElement>("#lens-delay")!;
 const lensDelayText = document.querySelector<HTMLElement>("#lens-delay-text")!;
@@ -65,8 +71,23 @@ function rememberedDifficulty(): Difficulty {
   }
 }
 
+/** The two ways a touch can fire, and what to tell the player about each. */
+const AIM_MODES: Array<{ id: AimMode; label: string; hint: string }> = [
+  {
+    id: "release",
+    label: "Release to shoot",
+    hint: "Hold to aim · release to shoot · drag below the board to cancel · R to restart",
+  },
+  {
+    id: "button",
+    label: "Shoot button",
+    hint: "Drag to aim · press Shoot to fire · R to restart",
+  },
+];
+
 let difficulty = rememberedDifficulty();
 let lens = loadLens(store);
+let aimMode = loadAim(store);
 
 /**
  * Only a touch is offered the lens, so only a touch device gives up the strip
@@ -77,6 +98,10 @@ const touchCapable = navigator.maxTouchPoints > 0;
 function headroom(): number {
   return lens.enabled && touchCapable ? LENS_HEADROOM : 0;
 }
+
+// A device with no touch at all is never offered either setting, so it plays
+// the way it always has rather than inheriting a choice it cannot see.
+if (!touchCapable) aimMode = "release";
 let state = createGame(difficulty, Math.floor(Math.random() * 0xffffffff));
 let lastStatus: Status = state.status;
 let freshEntry: ScoreEntry | null = null;
@@ -192,6 +217,8 @@ function boardPoint(event: PointerEvent): { x: number; y: number } {
 function restart(): void {
   state = createGame(difficulty, Math.floor(Math.random() * 0xffffffff));
   lastStatus = state.status;
+  touch = null;
+  lensShowing = false;
 }
 
 /** Switching difficulty starts a fresh board — its size and palette both change. */
@@ -207,6 +234,30 @@ function selectDifficulty(id: DifficultyId): void {
   resize();
   freshEntry = null;
   drawScores();
+}
+
+function drawAimModes(): void {
+  aimModeBar.replaceChildren();
+  for (const mode of AIM_MODES) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = mode.label;
+    button.dataset.active = String(mode.id === aimMode);
+    button.addEventListener("click", () => changeAim(mode.id));
+    aimModeBar.append(button);
+  }
+  hint.textContent = AIM_MODES.find((mode) => mode.id === aimMode)!.hint;
+  shootButton.hidden = aimMode !== "button";
+}
+
+/** The button takes room of its own below the board, so re-fit after a change. */
+function changeAim(mode: AimMode): void {
+  aimMode = mode;
+  saveAim(store, mode);
+  touch = null;
+  lensShowing = false;
+  drawAimModes();
+  resize();
 }
 
 function drawLensSettings(): void {
@@ -246,6 +297,20 @@ let hold: AimHold | null = null;
  * nothing, so it needs no lens over the landing spot.
  */
 let touch: { x: number; y: number } | null = null;
+/**
+ * Whether the hold has earned the lens. It is remembered rather than recomputed
+ * from the hold alone: with a shoot button the finger lifts long before the
+ * shot, and the whole point of that mode is to leave the landing on screen to
+ * be studied while the board is clear.
+ */
+let lensShowing = false;
+
+/** Fire, and put the lens away with the aim it was showing. */
+function fire(): void {
+  shoot(state);
+  touch = null;
+  lensShowing = false;
+}
 
 function aimAt(event: PointerEvent): void {
   const point = boardPoint(event);
@@ -276,7 +341,9 @@ canvas.addEventListener("pointermove", (event) => {
     return;
   }
   if (event.pointerId !== hold.pointerId) return;
-  hold = trackHold(hold, boardPoint(event).y, state.height);
+  // Cancelling only means something where lifting the finger is what fires: a
+  // shoot button gives the player a plainer way to think better of a shot.
+  if (aimMode === "release") hold = trackHold(hold, boardPoint(event).y, state.height);
   // A cancelled hold freezes the guide where it was, rather than letting it
   // swing to the horizon as the finger slides away.
   if (!hold.cancelled) aimAt(event);
@@ -284,9 +351,14 @@ canvas.addEventListener("pointermove", (event) => {
 
 function endHold(event: PointerEvent, aborted: boolean): void {
   if (!hold || event.pointerId !== hold.pointerId) return;
-  const release = aborted ? "none" : releaseHold(hold);
+  const release = aborted ? "none" : releaseHold(hold, aimMode);
   hold = null;
-  touch = null;
+  // In button mode the aim outlives the finger that set it, and so does the
+  // lens over where it points.
+  if (aimMode === "release" || aborted) {
+    touch = null;
+    lensShowing = false;
+  }
   if (canvas.hasPointerCapture(event.pointerId)) {
     canvas.releasePointerCapture(event.pointerId);
   }
@@ -294,7 +366,7 @@ function endHold(event: PointerEvent, aborted: boolean): void {
   // Only a hold that began on a finished board replays it: a shot that lands the
   // winner mid-drag must not have the same release wipe the result away.
   if (release === "restart") restart();
-  else if (release === "shoot") shoot(state);
+  else if (release === "shoot") fire();
 }
 
 canvas.addEventListener("pointerup", (event) => endHold(event, false));
@@ -307,7 +379,7 @@ window.addEventListener("keydown", (event) => {
   if (event.key === "r" || event.key === "R") restart();
   if (event.key === " ") {
     event.preventDefault();
-    shoot(state);
+    fire();
   }
 });
 
@@ -332,6 +404,7 @@ resetButton.addEventListener("click", () => {
   }, 4000);
 });
 
+shootButton.addEventListener("click", fire);
 lensToggle.addEventListener("change", () => changeLens({ enabled: lensToggle.checked }));
 lensDelayInput.addEventListener("input", () =>
   changeLens({ delay: lensDelay(lensDelayInput.value) }),
@@ -343,6 +416,7 @@ lensDelayInput.min = "0";
 lensDelayInput.max = String(LENS_DELAY_MAX);
 lensDelayInput.step = String(LENS_DELAY_STEP);
 settingsRow.hidden = !touchCapable;
+drawAimModes();
 drawLensSettings();
 drawDifficulty();
 resize();
@@ -357,9 +431,12 @@ function frame(now: number): void {
   last = now;
   step(state, dt);
   watchForGameOver();
+  if (hold) lensShowing = lensDue(hold, now, lens.delay);
+  if (aimMode === "button") shootButton.disabled = state.status !== "aiming";
+
   render(ctx, state, {
     cancelled: hold?.cancelled ?? false,
-    lens: lens.enabled && touch !== null && hold !== null && lensDue(hold, now, lens.delay),
+    lens: lens.enabled && touch !== null && lensShowing,
     headroom: headroom(),
   });
   requestAnimationFrame(frame);

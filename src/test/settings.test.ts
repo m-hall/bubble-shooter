@@ -1,13 +1,17 @@
 import { describe, expect, test } from "bun:test";
 import {
+  DEFAULT_AIM,
   DEFAULT_LENS,
   LENS_DELAYS,
   LENS_DELAY_MAX,
   LENS_DELAY_STEP,
   LENS_KEY,
   lensDelay,
+  loadAim,
   loadLens,
+  readAim,
   readLens,
+  saveAim,
   saveLens,
 } from "../game/settings.ts";
 import type { ScoreStore } from "../game/scores.ts";
@@ -84,5 +88,23 @@ describe("remembering the setting", () => {
     const store = fakeStore();
     saveLens(store, { enabled: true, delay: 2 });
     expect(store.getItem(LENS_KEY)).toContain("2");
+  });
+});
+
+describe("remembering how a touch fires", () => {
+  test("either mode survives a round trip", () => {
+    const store = fakeStore();
+    saveAim(store, "button");
+    expect(loadAim(store)).toBe("button");
+    saveAim(store, "release");
+    expect(loadAim(store)).toBe("release");
+  });
+
+  test("nothing saved, or nonsense saved, means lifting the finger fires", () => {
+    expect(DEFAULT_AIM).toBe("release");
+    expect(loadAim(fakeStore())).toBe("release");
+    expect(loadAim(null)).toBe("release");
+    expect(readAim("trigger")).toBe("release");
+    expect(readAim("")).toBe("release");
   });
 });

@@ -82,6 +82,32 @@
       #settings[hidden] {
         display: none;
       }
+      #settings .setting {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 4px 12px;
+      }
+      #aim-modes {
+        display: flex;
+        gap: 4px;
+      }
+      #aim-modes button {
+        font: inherit;
+        font-size: 11px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(232, 236, 255, 0.14);
+        background: transparent;
+        color: rgba(232, 236, 255, 0.55);
+        cursor: pointer;
+      }
+      #aim-modes button[data-active="true"] {
+        border-color: rgba(103, 232, 249, 0.55);
+        background: rgba(103, 232, 249, 0.12);
+        color: #e8ecff;
+      }
       #settings label {
         display: flex;
         align-items: center;
@@ -113,6 +139,31 @@
         margin: 0;
         font-size: 13px;
         color: rgba(232, 236, 255, 0.45);
+      }
+      /* Sized for a thumb: this is the trigger, not a page control. */
+      #shoot {
+        font: inherit;
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 12px 46px;
+        border-radius: 999px;
+        border: 1px solid rgba(103, 232, 249, 0.5);
+        background: rgba(103, 232, 249, 0.14);
+        color: #e8ecff;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      #shoot[hidden] {
+        display: none;
+      }
+      #shoot:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      #shoot:active:not(:disabled) {
+        background: rgba(103, 232, 249, 0.3);
       }
       #scoreboard {
         /* Scores are worth copying, so selection comes back on here. */
@@ -203,14 +254,21 @@
       <h1>Bubble Shooter</h1>
       <div id="difficulty"></div>
       <div id="settings" hidden>
-        <label><input type="checkbox" id="lens-on" /> Landing lens</label>
-        <label id="lens-delay-row">
-          shows after <input type="range" id="lens-delay" />
-          <span id="lens-delay-text"></span>
-        </label>
+        <div class="setting">
+          <span>Touch aim</span>
+          <div id="aim-modes"></div>
+        </div>
+        <div class="setting">
+          <label><input type="checkbox" id="lens-on" /> Landing lens</label>
+          <label id="lens-delay-row">
+            shows after <input type="range" id="lens-delay" />
+            <span id="lens-delay-text"></span>
+          </label>
+        </div>
       </div>
       <canvas id="board"></canvas>
-      <p>Hold to aim &middot; release to shoot &middot; drag below the board to cancel &middot; R to restart</p>
+      <button id="shoot" type="button" hidden>Shoot</button>
+      <p id="hint">Hold to aim &middot; release to shoot &middot; drag below the board to cancel &middot; R to restart</p>
       <section id="scoreboard">
         <header>
           <h2 id="scores-title">Cleared boards &mdash; lower is better</h2>

@@ -17,7 +17,9 @@ down to fit, so the board keeps its shape wherever it is played. A finger also g
 above the board, magnifying the cell its shot would fill even when the aim guide
 stops well short of it. The lens can be switched off, or made to wait out a hold
 of up to two seconds, from the settings above the board; the strip is only kept
-on a device that can be touched.
+on a device that can be touched. A touch can also be set to aim only, with a
+Shoot button of its own below the board: the aim stays where the finger left it,
+and the lens stays over it until the shot is fired.
 
 ## How it plays
 
@@ -87,9 +89,9 @@ served from a domain root or a `/<repo>/` subpath.
 | `src/game/grid.ts` | Hex grid maths, cluster and floating-bubble search |
 | `src/game/state.ts` | Game state, shooting, collisions, scoring |
 | `src/game/render.ts` | Canvas drawing and the aim guide |
-| `src/game/aiming.ts` | Press-and-hold aiming: what a release fires, what cancels it |
+| `src/game/aiming.ts` | Press-and-hold aiming: what a release fires, what cancels it, when the lens is due |
 | `src/game/layout.ts` | Scaling the board down to fit the screen it is drawn on |
-| `src/game/settings.ts` | The landing lens setting: on or off, and how long a hold it waits |
+| `src/game/settings.ts` | Touch settings: how a touch fires, and the landing lens |
 | `src/game/scores.ts` | Top-five table and its local-storage persistence |
 | `src/test/` | `bun test` suites over the pure game logic |
 
