@@ -12,7 +12,8 @@ bun run dev
 
 Then open the printed URL. Move the pointer to aim; press or touch the board to
 take aim and lift to shoot — dragging off the bottom of the board first cancels
-the shot. `R` restarts.
+the shot. `R` restarts. A screen too small for the board scales the whole thing
+down to fit, so the board keeps its shape wherever it is played.
 
 ## How it plays
 
@@ -83,6 +84,7 @@ served from a domain root or a `/<repo>/` subpath.
 | `src/game/state.ts` | Game state, shooting, collisions, scoring |
 | `src/game/render.ts` | Canvas drawing and the aim guide |
 | `src/game/aiming.ts` | Press-and-hold aiming: what a release fires, what cancels it |
+| `src/game/layout.ts` | Scaling the board down to fit the screen it is drawn on |
 | `src/game/scores.ts` | Top-five table and its local-storage persistence |
 | `src/test/` | `bun test` suites over the pure game logic |
 

@@ -11,6 +11,7 @@ import {
   trackHold,
   type AimHold,
 } from "./game/aiming.ts";
+import { fitScale, type Size } from "./game/layout.ts";
 import { render } from "./game/render.ts";
 import {
   loadScores,
@@ -24,6 +25,8 @@ import { createGame, setAim, shoot, step, type Status } from "./game/state.ts";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#board")!;
 const ctx = canvas.getContext("2d")!;
+const page = document.querySelector<HTMLElement>("main")!;
+const scoreboard = document.querySelector<HTMLElement>("#scoreboard")!;
 const scoreList = document.querySelector<HTMLOListElement>("#scores")!;
 const resetButton = document.querySelector<HTMLButtonElement>("#reset-scores")!;
 const difficultyBar = document.querySelector<HTMLDivElement>("#difficulty")!;
@@ -100,15 +103,54 @@ function watchForGameOver(): void {
   drawScores();
 }
 
+/**
+ * The room the board has to fit into: the page's width inside its gutters, and
+ * the height left on screen once everything that has to share it — the title,
+ * the mode buttons, the hint — has taken its share. The scoreboard is left out
+ * of the sum: it is reference, and may sit below the fold.
+ *
+ * The chrome is added up from the parts rather than read off the board's own
+ * position on the page. The page centres itself vertically, so where the board
+ * sits depends on how tall it is: measuring that would feed the board's size
+ * back into the space it is allowed and shrink it a little more every time.
+ */
+function screenSpace(): Size {
+  const style = getComputedStyle(page);
+  const gap = parseFloat(style.rowGap) || 0;
+  let chrome = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+  for (const part of page.children) {
+    if (part === canvas || part === scoreboard) continue;
+    chrome += (part as HTMLElement).offsetHeight + gap;
+  }
+
+  return {
+    // clientWidth rather than innerWidth: a scrollbar is not room to draw in.
+    width:
+      document.documentElement.clientWidth -
+      parseFloat(style.paddingLeft) -
+      parseFloat(style.paddingRight),
+    height: window.innerHeight - chrome,
+  };
+}
+
 function resize(): void {
   const ratio = window.devicePixelRatio || 1;
-  const width = canvasWidth(difficulty.cols);
-  const height = boardHeight(difficulty.rows);
-  canvas.width = width * ratio;
-  canvas.height = height * ratio;
-  canvas.style.width = `${width}px`;
-  canvas.style.height = `${height}px`;
-  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  const board: Size = {
+    width: canvasWidth(difficulty.cols),
+    height: boardHeight(difficulty.rows),
+  };
+  const scale = fitScale(board, screenSpace());
+
+  // The bitmap is sized for the screen it lands on: the board's pixels scaled
+  // to fit, then again by the device's own ratio so nothing is drawn soft.
+  canvas.width = Math.round(board.width * scale * ratio);
+  canvas.height = Math.round(board.height * scale * ratio);
+  canvas.style.width = `${board.width * scale}px`;
+  // Left to follow the bitmap's own ratio, so anything that clamps the width
+  // further — the stylesheet's max-width, say — takes the height with it and
+  // the board stays square-on rather than squashed.
+  canvas.style.height = "auto";
+  ctx.setTransform(scale * ratio, 0, 0, scale * ratio, 0, 0);
 }
 
 function boardPoint(event: PointerEvent): { x: number; y: number } {
