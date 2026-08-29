@@ -196,9 +196,16 @@ function drawDifficulty(): void {
 
 /** A press-and-hold aim in progress, if any. */
 let hold: AimHold | null = null;
+/**
+ * Where the finger holding the aim is, in board coordinates. Only a touch sets
+ * it: a mouse has a hover to inspect the board with and a cursor that hides
+ * nothing, so it needs no lens over the landing spot.
+ */
+let touch: { x: number; y: number } | null = null;
 
 function aimAt(event: PointerEvent): void {
   const point = boardPoint(event);
+  if (touch) touch = point;
   setAim(state, point.x, point.y);
 }
 
@@ -211,6 +218,7 @@ canvas.addEventListener("pointerdown", (event) => {
   // One pointer at a time: a second finger landing mid-aim is not a second shot.
   if (hold) return;
   hold = beginHold(event.pointerId, finished());
+  if (event.pointerType !== "mouse") touch = boardPoint(event);
   // Capture, so a drag that leaves the canvas still reports — the way off the
   // bottom of the board is also the way to cancel.
   canvas.setPointerCapture(event.pointerId);
@@ -234,6 +242,7 @@ function endHold(event: PointerEvent, aborted: boolean): void {
   if (!hold || event.pointerId !== hold.pointerId) return;
   const release = aborted ? "none" : releaseHold(hold);
   hold = null;
+  touch = null;
   if (canvas.hasPointerCapture(event.pointerId)) {
     canvas.releasePointerCapture(event.pointerId);
   }
@@ -293,7 +302,7 @@ function frame(now: number): void {
   last = now;
   step(state, dt);
   watchForGameOver();
-  render(ctx, state, hold?.cancelled ?? false);
+  render(ctx, state, { cancelled: hold?.cancelled ?? false, touch });
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

@@ -13,7 +13,9 @@ bun run dev
 Then open the printed URL. Move the pointer to aim; press or touch the board to
 take aim and lift to shoot — dragging off the bottom of the board first cancels
 the shot. `R` restarts. A screen too small for the board scales the whole thing
-down to fit, so the board keeps its shape wherever it is played.
+down to fit, so the board keeps its shape wherever it is played. A finger also gets a lens over
+the cell its shot would fill — it magnifies the landing even when the aim guide
+stops well short of it.
 
 ## How it plays
 

@@ -1,13 +1,35 @@
 import {
   BUBBLE_RADIUS,
   canvasWidth,
-  HIT_DISTANCE,
+  LENS_CLEARANCE,
+  LENS_RADIUS,
+  LENS_ZOOM,
   PROJECTILE_RADIUS,
   PROJECTILE_SPEED,
   SIDEBAR_WIDTH,
 } from "./constants.ts";
 import { cellCenter } from "./grid.ts";
-import { availableColors, missesRemaining, rowsPerPush, type GameState } from "./state.ts";
+import {
+  availableColors,
+  missesRemaining,
+  occupied,
+  predictLanding,
+  rowsPerPush,
+  type GameState,
+} from "./state.ts";
+
+export interface AimView {
+  /** The aim is held but disarmed: a drag off the board means it fires nothing. */
+  cancelled: boolean;
+  /**
+   * The finger doing the aiming, in board coordinates. Only a touch has one —
+   * and only a touch gets the landing lens, since only a finger both hides the
+   * board it points at and has no hover to inspect it with first.
+   */
+  touch: { x: number; y: number } | null;
+}
+
+const NO_AIM: AimView = { cancelled: false, touch: null };
 
 function drawBubble(
   ctx: CanvasRenderingContext2D,
@@ -80,24 +102,128 @@ export function aimPath(state: GameState): Array<{ x: number; y: number }> {
 
     if (bounces >= maxBounces && sinceLastBounce >= guideStub) break;
     if (y <= PROJECTILE_RADIUS) break;
-    if (occupiedNear(state, x, y)) break;
+    if (occupied(state.grid, x, y)) break;
   }
 
   points.push({ x, y });
   return points;
 }
 
-function occupiedNear(state: GameState, x: number, y: number): boolean {
-  const threshold = HIT_DISTANCE ** 2;
+interface Point {
+  x: number;
+  y: number;
+}
+
+/**
+ * Where to hang the lens: over the cell the shot would fill, unless the finger
+ * is already there — a lens under a fingertip shows the player their own thumb.
+ * Crowded, it moves off the finger, preferring the side its target is on and
+ * falling back to straight up or straight down the board. Always far enough
+ * inside the playfield to be drawn whole.
+ */
+export function lensCenter(
+  target: Point,
+  touch: Point | null,
+  board: { width: number; height: number },
+): Point {
+  const onBoard = (point: Point): Point => ({
+    x: Math.min(Math.max(point.x, LENS_RADIUS), board.width - LENS_RADIUS),
+    y: Math.min(Math.max(point.y, LENS_RADIUS), board.height - LENS_RADIUS),
+  });
+  if (!touch) return onBoard(target);
+
+  const clear = LENS_RADIUS + LENS_CLEARANCE;
+  const reach = Math.hypot(target.x - touch.x, target.y - touch.y);
+  // A finger exactly on the target has no side to be pushed to; up the board is
+  // where the room is.
+  const step = {
+    x: reach > 0 ? (target.x - touch.x) / reach : 0,
+    y: reach > 0 ? (target.y - touch.y) / reach : -1,
+  };
+
+  const candidates: Point[] = [
+    target,
+    { x: touch.x + step.x * clear, y: touch.y + step.y * clear },
+    { x: touch.x, y: touch.y - clear },
+    { x: touch.x, y: touch.y + clear },
+  ];
+  for (const candidate of candidates) {
+    const placed = onBoard(candidate);
+    if (Math.hypot(placed.x - touch.x, placed.y - touch.y) >= clear) return placed;
+  }
+  return onBoard(candidates[1]!);
+}
+
+/**
+ * A magnified disc of the board around the cell the shot would fill, with the
+ * shot itself drawn in it. The landing is traced the whole way, so the lens
+ * answers for shots that end well past where the guide is allowed to draw.
+ */
+function drawLens(
+  ctx: CanvasRenderingContext2D,
+  state: GameState,
+  target: Point,
+  touch: Point | null,
+): void {
+  const at = lensCenter(target, touch, state);
+
+  // Ring the cell on the board too, and tie it to the lens when the finger has
+  // pushed the two apart — the ring is the answer, the lens is the close-up.
+  ctx.save();
+  ctx.setLineDash([3, 5]);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "rgba(255,255,255,0.55)";
+  ctx.beginPath();
+  ctx.arc(target.x, target.y, BUBBLE_RADIUS - 1, 0, Math.PI * 2);
+  ctx.stroke();
+
+  if (Math.hypot(at.x - target.x, at.y - target.y) > LENS_RADIUS) {
+    ctx.strokeStyle = "rgba(255,255,255,0.3)";
+    ctx.beginPath();
+    ctx.moveTo(target.x, target.y);
+    ctx.lineTo(at.x, at.y);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(at.x, at.y, LENS_RADIUS, 0, Math.PI * 2);
+  ctx.fillStyle = "#0b1024";
+  ctx.fill();
+  ctx.clip();
+
+  ctx.translate(at.x, at.y);
+  ctx.scale(LENS_ZOOM, LENS_ZOOM);
+  ctx.translate(-target.x, -target.y);
+
+  // Only the bubbles the disc actually shows are worth drawing.
+  const reach = LENS_RADIUS / LENS_ZOOM + BUBBLE_RADIUS;
   for (let row = 0; row < state.grid.length; row++) {
     const cells = state.grid[row]!;
     for (let col = 0; col < cells.length; col++) {
-      if (!cells[col]) continue;
+      const bubble = cells[col];
+      if (!bubble) continue;
       const center = cellCenter(row, col);
-      if ((center.x - x) ** 2 + (center.y - y) ** 2 < threshold) return true;
+      if (Math.abs(center.x - target.x) > reach || Math.abs(center.y - target.y) > reach) continue;
+      drawBubble(ctx, center.x, center.y, bubble.color);
     }
   }
-  return false;
+
+  // The shot, in the gap it would take.
+  drawBubble(ctx, target.x, target.y, state.current);
+  ctx.beginPath();
+  ctx.arc(target.x, target.y, BUBBLE_RADIUS + 2, 0, Math.PI * 2);
+  ctx.lineWidth = 3 / LENS_ZOOM;
+  ctx.strokeStyle = "rgba(255,255,255,0.8)";
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.beginPath();
+  ctx.arc(at.x, at.y, LENS_RADIUS, 0, Math.PI * 2);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "rgba(255,255,255,0.45)";
+  ctx.stroke();
 }
 
 const HEX_RADIUS = 15;
@@ -206,15 +332,17 @@ function drawStats(ctx: CanvasRenderingContext2D, state: GameState): void {
 }
 
 /**
- * `cancelled` marks an aim the player has pulled out of — held, but dragged off
- * the bottom of the board, so lifting will fire nothing. The guide goes red and
- * loses its landing spot, which is the only warning that the shot is off.
+ * `view.cancelled` marks an aim the player has pulled out of — held, but
+ * dragged off the bottom of the board, so lifting will fire nothing. The guide
+ * goes red and loses its landing spot, which is the only warning that the shot
+ * is off. `view.touch` is a finger on the board, which earns the landing lens.
  */
 export function render(
   ctx: CanvasRenderingContext2D,
   state: GameState,
-  cancelled = false,
+  view: AimView = NO_AIM,
 ): void {
+  const { cancelled } = view;
   const canvas = canvasWidth(state.difficulty.cols);
   ctx.clearRect(0, 0, canvas, state.height);
 
@@ -290,6 +418,13 @@ export function render(
     drawBubble(ctx, state.projectile.x, state.projectile.y, state.projectile.color, PROJECTILE_RADIUS);
   } else {
     drawBubble(ctx, state.launcher.x, state.launcher.y, state.current);
+  }
+
+  if (state.status === "aiming" && view.touch && !cancelled) {
+    const landing = predictLanding(state);
+    // No landing at all is the shot that loses the board; there is nothing to
+    // show, and the guide already runs into the pack.
+    if (landing) drawLens(ctx, state, cellCenter(landing.row, landing.col), view.touch);
   }
 
   drawPalette(ctx, state);

@@ -57,6 +57,12 @@ export function canvasWidth(cols: number): number {
 export const SIDEBAR_WIDTH = 92;
 
 export const PROJECTILE_SPEED = 900; // px per second
+/**
+ * How far a shot moves between collision checks, both while it is flying and
+ * while its landing is being predicted for the lens. Fine enough that the two
+ * agree on the cell a shot fills, and that nothing tunnels through the pack.
+ */
+export const TRACE_STEP = 1;
 export const MIN_AIM_ANGLE = 0.12; // radians away from horizontal
 
 /**
@@ -86,6 +92,17 @@ export const COLORS = [
   "#a9713d", // bronze   - desaturated warm, dark
 ] as const;
 export type BubbleColor = (typeof COLORS)[number];
+
+/**
+ * The lens a touch gets while aiming: a magnified disc of the board around the
+ * cell the shot would fill. A finger has no hover and covers what it points at,
+ * and at phone size a bubble is a few pixels across, so the shot is aimed at
+ * something the player cannot quite see. The lens keeps this far clear of the
+ * finger; the finger's own width is most of that.
+ */
+export const LENS_RADIUS = 96;
+export const LENS_ZOOM = 2.2;
+export const LENS_CLEARANCE = 34;
 
 /** Same-colour bubbles that must touch for the cluster to pop. */
 export const MATCH_SIZE = 3;
