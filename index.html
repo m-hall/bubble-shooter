@@ -23,6 +23,16 @@
         gap: 10px;
         justify-items: center;
         padding: 24px 12px;
+        /* An aiming drag runs off the board on purpose — that is how a shot is
+           cancelled — and iOS reads a drag that crosses the text around the
+           canvas as a text selection, complete with handles and a callout.
+           None of the game's own chrome is worth selecting; the scoreboard is,
+           so it opts back in below. */
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+        /* No grey flash where a tap lands, either. */
+        -webkit-tap-highlight-color: transparent;
       }
       h1 {
         margin: 0;
@@ -70,6 +80,9 @@
         color: rgba(232, 236, 255, 0.45);
       }
       #scoreboard {
+        /* Scores are worth copying, so selection comes back on here. */
+        -webkit-user-select: text;
+        user-select: text;
         /* Border box: the padding has to come out of the width, or the table
            spills past the screen on a phone and drags the page sideways. */
         box-sizing: border-box;
