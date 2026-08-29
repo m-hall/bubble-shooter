@@ -1,0 +1,46 @@
+/**
+ * A press-and-hold aim.
+ *
+ * A mouse aims by hovering, so pressing it can fire straight away. A finger has
+ * no hover: the first the game hears of it is a touch already on the board, and
+ * firing on contact means every shot leaves before the player has looked at the
+ * guide. So a press only opens a hold — the aim follows the pointer for as long
+ * as it is down, and the shot leaves when it lifts. Dragging off the bottom of
+ * the board cancels the hold instead, which gives a finger a way to back out of
+ * a shot it no longer wants.
+ */
+export interface AimHold {
+  /** The pointer that opened the hold; while it runs, other pointers are ignored. */
+  pointerId: number;
+  /** The board was already finished when the hold began, so lifting replays it. */
+  restarting: boolean;
+  /** The pointer has strayed below the board: lifting now fires nothing. */
+  cancelled: boolean;
+}
+
+/** What lifting the pointer should do. */
+export type AimRelease = "shoot" | "restart" | "none";
+
+export function beginHold(pointerId: number, finished: boolean): AimHold {
+  return { pointerId, restarting: finished, cancelled: false };
+}
+
+/** Below the bottom edge of the board — the far side of everything playable. */
+export function belowBoard(y: number, height: number): boolean {
+  return y > height;
+}
+
+/**
+ * Follow the pointer. Once a hold is cancelled it stays cancelled, even if the
+ * pointer comes back over the board: a shot the player has already pulled out of
+ * should not re-arm itself under their finger.
+ */
+export function trackHold(hold: AimHold, y: number, height: number): AimHold {
+  if (hold.cancelled || !belowBoard(y, height)) return hold;
+  return { ...hold, cancelled: true };
+}
+
+export function releaseHold(hold: AimHold): AimRelease {
+  if (hold.cancelled) return "none";
+  return hold.restarting ? "restart" : "shoot";
+}

@@ -5,6 +5,12 @@ import {
   type Difficulty,
   type DifficultyId,
 } from "./game/difficulty.ts";
+import {
+  beginHold,
+  releaseHold,
+  trackHold,
+  type AimHold,
+} from "./game/aiming.ts";
 import { render } from "./game/render.ts";
 import {
   loadScores,
@@ -146,21 +152,61 @@ function drawDifficulty(): void {
   }
 }
 
-canvas.addEventListener("pointermove", (event) => {
+/** A press-and-hold aim in progress, if any. */
+let hold: AimHold | null = null;
+
+function aimAt(event: PointerEvent): void {
   const point = boardPoint(event);
   setAim(state, point.x, point.y);
-});
+}
+
+function finished(): boolean {
+  return state.status === "won" || state.status === "lost";
+}
 
 canvas.addEventListener("pointerdown", (event) => {
   event.preventDefault();
-  if (state.status === "won" || state.status === "lost") {
-    restart();
+  // One pointer at a time: a second finger landing mid-aim is not a second shot.
+  if (hold) return;
+  hold = beginHold(event.pointerId, finished());
+  // Capture, so a drag that leaves the canvas still reports — the way off the
+  // bottom of the board is also the way to cancel.
+  canvas.setPointerCapture(event.pointerId);
+  aimAt(event);
+});
+
+canvas.addEventListener("pointermove", (event) => {
+  if (!hold) {
+    // No hold: a mouse hovering the board still aims it.
+    aimAt(event);
     return;
   }
-  const point = boardPoint(event);
-  setAim(state, point.x, point.y);
-  shoot(state);
+  if (event.pointerId !== hold.pointerId) return;
+  hold = trackHold(hold, boardPoint(event).y, state.height);
+  // A cancelled hold freezes the guide where it was, rather than letting it
+  // swing to the horizon as the finger slides away.
+  if (!hold.cancelled) aimAt(event);
 });
+
+function endHold(event: PointerEvent, aborted: boolean): void {
+  if (!hold || event.pointerId !== hold.pointerId) return;
+  const release = aborted ? "none" : releaseHold(hold);
+  hold = null;
+  if (canvas.hasPointerCapture(event.pointerId)) {
+    canvas.releasePointerCapture(event.pointerId);
+  }
+
+  // Only a hold that began on a finished board replays it: a shot that lands the
+  // winner mid-drag must not have the same release wipe the result away.
+  if (release === "restart") restart();
+  else if (release === "shoot") shoot(state);
+}
+
+canvas.addEventListener("pointerup", (event) => endHold(event, false));
+canvas.addEventListener("pointercancel", (event) => endHold(event, true));
+// The browser can take the pointer away without a pointercancel — treat that as
+// an abort rather than leaving a hold that nothing will ever release.
+canvas.addEventListener("lostpointercapture", (event) => endHold(event, true));
 
 window.addEventListener("keydown", (event) => {
   if (event.key === "r" || event.key === "R") restart();
@@ -205,7 +251,7 @@ function frame(now: number): void {
   last = now;
   step(state, dt);
   watchForGameOver();
-  render(ctx, state);
+  render(ctx, state, hold?.cancelled ?? false);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

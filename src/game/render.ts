@@ -205,7 +205,16 @@ function drawStats(ctx: CanvasRenderingContext2D, state: GameState): void {
   );
 }
 
-export function render(ctx: CanvasRenderingContext2D, state: GameState): void {
+/**
+ * `cancelled` marks an aim the player has pulled out of — held, but dragged off
+ * the bottom of the board, so lifting will fire nothing. The guide goes red and
+ * loses its landing spot, which is the only warning that the shot is off.
+ */
+export function render(
+  ctx: CanvasRenderingContext2D,
+  state: GameState,
+  cancelled = false,
+): void {
   const canvas = canvasWidth(state.difficulty.cols);
   ctx.clearRect(0, 0, canvas, state.height);
 
@@ -228,7 +237,7 @@ export function render(ctx: CanvasRenderingContext2D, state: GameState): void {
 
   if (state.status === "aiming") {
     const path = aimPath(state);
-    ctx.strokeStyle = "rgba(255,255,255,0.25)";
+    ctx.strokeStyle = cancelled ? "rgba(242,53,60,0.4)" : "rgba(255,255,255,0.25)";
     ctx.lineWidth = 2;
     ctx.setLineDash([4, 10]);
     ctx.beginPath();
@@ -236,8 +245,10 @@ export function render(ctx: CanvasRenderingContext2D, state: GameState): void {
     for (const point of path.slice(1)) ctx.lineTo(point.x, point.y);
     ctx.stroke();
     ctx.setLineDash([]);
-    const tip = path[path.length - 1]!;
-    drawBubble(ctx, tip.x, tip.y, state.current, PROJECTILE_RADIUS, 0.35);
+    if (!cancelled) {
+      const tip = path[path.length - 1]!;
+      drawBubble(ctx, tip.x, tip.y, state.current, PROJECTILE_RADIUS, 0.35);
+    }
   }
 
   for (let row = 0; row < state.grid.length; row++) {
