@@ -31,6 +31,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 | 24 | 2026-08-29 | Claude <noreply@anthropic.com> | claude-opus-5 | `316a692` | [Hold to aim, shoot on release, cancel below the board](#24) |
 | 25 | 2026-08-29 | Claude <noreply@anthropic.com> | claude-opus-5 | `94856cf` | [Scale the board to fit a small screen, keeping its ratio](#25) |
 | 26 | 2026-08-29 | Claude <noreply@anthropic.com> | claude-opus-5 | `a04c913` | [Stop iOS selecting the text around the board while aiming](#26) |
+| 27 | 2026-08-29 | Claude <noreply@anthropic.com> | claude-opus-5 | `d9f4962` | [Add a landing lens for touch aiming, past the guide's reach](#27) |
 
 ## Full prompts
 
@@ -147,3 +148,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 ### 26
 
 > On my iPhone, when I'm aiming it keeps causing the what appears to be text selection around the canvas. Can you prevent that on the game board? I believe you can do it with just css
+
+### 27
+
+> On touch screens, can we add a little zoom bubble where the ball is expected to land? Show the location even if it is beyond the reach of the hint
