@@ -1,4 +1,4 @@
-import { boardHeight, canvasWidth } from "./game/constants.ts";
+import { boardHeight, canvasWidth, LENS_HEADROOM } from "./game/constants.ts";
 import {
   DIFFICULTIES,
   difficultyById,
@@ -7,6 +7,7 @@ import {
 } from "./game/difficulty.ts";
 import {
   beginHold,
+  lensDue,
   releaseHold,
   trackHold,
   type AimHold,
@@ -21,6 +22,14 @@ import {
   type ScoreEntry,
   type ScoreStore,
 } from "./game/scores.ts";
+import {
+  LENS_DELAY_MAX,
+  LENS_DELAY_STEP,
+  lensDelay,
+  loadLens,
+  saveLens,
+  type LensSettings,
+} from "./game/settings.ts";
 import { createGame, setAim, shoot, step, type Status } from "./game/state.ts";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#board")!;
@@ -30,6 +39,11 @@ const scoreboard = document.querySelector<HTMLElement>("#scoreboard")!;
 const scoreList = document.querySelector<HTMLOListElement>("#scores")!;
 const resetButton = document.querySelector<HTMLButtonElement>("#reset-scores")!;
 const difficultyBar = document.querySelector<HTMLDivElement>("#difficulty")!;
+const settingsRow = document.querySelector<HTMLElement>("#settings")!;
+const lensToggle = document.querySelector<HTMLInputElement>("#lens-on")!;
+const lensDelayInput = document.querySelector<HTMLInputElement>("#lens-delay")!;
+const lensDelayText = document.querySelector<HTMLElement>("#lens-delay-text")!;
+const lensDelayRow = document.querySelector<HTMLElement>("#lens-delay-row")!;
 const scoresTitle = document.querySelector<HTMLHeadingElement>("#scores-title")!;
 
 // Local storage throws on access in some privacy modes; fall back to a session
@@ -52,6 +66,17 @@ function rememberedDifficulty(): Difficulty {
 }
 
 let difficulty = rememberedDifficulty();
+let lens = loadLens(store);
+
+/**
+ * Only a touch is offered the lens, so only a touch device gives up the strip
+ * of screen it needs. A mouse aims by hovering and hides nothing under itself.
+ */
+const touchCapable = navigator.maxTouchPoints > 0;
+
+function headroom(): number {
+  return lens.enabled && touchCapable ? LENS_HEADROOM : 0;
+}
 let state = createGame(difficulty, Math.floor(Math.random() * 0xffffffff));
 let lastStatus: Status = state.status;
 let freshEntry: ScoreEntry | null = null;
@@ -137,7 +162,7 @@ function resize(): void {
   const ratio = window.devicePixelRatio || 1;
   const board: Size = {
     width: canvasWidth(difficulty.cols),
-    height: boardHeight(difficulty.rows),
+    height: boardHeight(difficulty.rows) + headroom(),
   };
   const scale = fitScale(board, screenSpace());
 
@@ -155,9 +180,12 @@ function resize(): void {
 
 function boardPoint(event: PointerEvent): { x: number; y: number } {
   const rect = canvas.getBoundingClientRect();
+  const height = boardHeight(difficulty.rows) + headroom();
   return {
     x: ((event.clientX - rect.left) / rect.width) * canvasWidth(difficulty.cols),
-    y: ((event.clientY - rect.top) / rect.height) * boardHeight(difficulty.rows),
+    // Board coordinates start below the lens strip, so a touch in the strip
+    // reads as a negative y — above the ceiling, which is where it is.
+    y: ((event.clientY - rect.top) / rect.height) * height - headroom(),
   };
 }
 
@@ -179,6 +207,22 @@ function selectDifficulty(id: DifficultyId): void {
   resize();
   freshEntry = null;
   drawScores();
+}
+
+function drawLensSettings(): void {
+  lensToggle.checked = lens.enabled;
+  lensDelayInput.value = String(lens.delay);
+  lensDelayInput.disabled = !lens.enabled;
+  lensDelayRow.dataset.off = String(!lens.enabled);
+  lensDelayText.textContent = lens.delay === 0 ? "no wait" : `${lens.delay}s hold`;
+}
+
+/** Switching the lens on or off changes the board's size, so re-fit it. */
+function changeLens(change: Partial<LensSettings>): void {
+  lens = { ...lens, ...change };
+  saveLens(store, lens);
+  drawLensSettings();
+  resize();
 }
 
 function drawDifficulty(): void {
@@ -217,7 +261,7 @@ canvas.addEventListener("pointerdown", (event) => {
   event.preventDefault();
   // One pointer at a time: a second finger landing mid-aim is not a second shot.
   if (hold) return;
-  hold = beginHold(event.pointerId, finished());
+  hold = beginHold(event.pointerId, finished(), performance.now());
   if (event.pointerType !== "mouse") touch = boardPoint(event);
   // Capture, so a drag that leaves the canvas still reports — the way off the
   // bottom of the board is also the way to cancel.
@@ -288,7 +332,18 @@ resetButton.addEventListener("click", () => {
   }, 4000);
 });
 
+lensToggle.addEventListener("change", () => changeLens({ enabled: lensToggle.checked }));
+lensDelayInput.addEventListener("input", () =>
+  changeLens({ delay: lensDelay(lensDelayInput.value) }),
+);
+
 window.addEventListener("resize", resize);
+// The slider offers exactly the delays the setting knows about.
+lensDelayInput.min = "0";
+lensDelayInput.max = String(LENS_DELAY_MAX);
+lensDelayInput.step = String(LENS_DELAY_STEP);
+settingsRow.hidden = !touchCapable;
+drawLensSettings();
 drawDifficulty();
 resize();
 drawScores();
@@ -302,7 +357,11 @@ function frame(now: number): void {
   last = now;
   step(state, dt);
   watchForGameOver();
-  render(ctx, state, { cancelled: hold?.cancelled ?? false, touch });
+  render(ctx, state, {
+    cancelled: hold?.cancelled ?? false,
+    lens: lens.enabled && touch !== null && hold !== null && lensDue(hold, now, lens.delay),
+    headroom: headroom(),
+  });
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

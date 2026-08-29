@@ -1,9 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
-  BUBBLE_RADIUS,
   COLORS,
   HIT_DISTANCE,
-  LENS_CLEARANCE,
+  LENS_HEADROOM,
   LENS_RADIUS,
   type BubbleColor,
 } from "../game/constants.ts";
@@ -131,46 +130,24 @@ describe("hit testing", () => {
 });
 
 describe("placing the lens", () => {
-  const board = { width: 722, height: 620 };
-  const target = { x: 360, y: 200 };
-  const clear = LENS_RADIUS + LENS_CLEARANCE;
+  const width = 722;
+  const headroom = LENS_HEADROOM;
 
-  test("with no finger given it sits on the landing spot", () => {
-    expect(lensCenter(target, null, board)).toEqual(target);
-  });
-
-  test("a finger elsewhere on the board leaves it on the landing spot", () => {
-    expect(lensCenter(target, { x: 360, y: 560 }, board)).toEqual(target);
-  });
-
-  test("a finger on the landing spot pushes it clear", () => {
-    for (const touch of [
-      target,
-      { x: target.x + 10, y: target.y + 10 },
-      { x: target.x, y: target.y + 60 },
-      { x: 20, y: 600 },
-    ]) {
-      const at = lensCenter(target, touch, board);
-      expect(Math.hypot(at.x - touch.x, at.y - touch.y)).toBeGreaterThanOrEqual(clear - 0.001);
+  test("it sits in the strip above the board, never over the play area", () => {
+    for (const x of [0, 100, 361, 700, 722]) {
+      const at = lensCenter({ x, y: 300 }, width, headroom);
+      expect(at.y + LENS_RADIUS).toBeLessThanOrEqual(0);
+      expect(at.y - LENS_RADIUS).toBeGreaterThanOrEqual(-headroom);
     }
   });
 
-  test("it is always drawn whole, wherever the shot lands", () => {
-    const corners = [
-      { x: 0, y: 0 },
-      { x: board.width, y: 0 },
-      { x: 0, y: board.height },
-      { x: board.width, y: board.height },
-      { x: BUBBLE_RADIUS, y: BUBBLE_RADIUS },
-    ];
-    for (const corner of corners) {
-      for (const touch of [null, corner, { x: 300, y: 300 }]) {
-        const at = lensCenter(corner, touch, board);
-        expect(at.x).toBeGreaterThanOrEqual(LENS_RADIUS);
-        expect(at.y).toBeGreaterThanOrEqual(LENS_RADIUS);
-        expect(at.x).toBeLessThanOrEqual(board.width - LENS_RADIUS);
-        expect(at.y).toBeLessThanOrEqual(board.height - LENS_RADIUS);
-      }
-    }
+  test("it follows the column its target is in", () => {
+    expect(lensCenter({ x: 361, y: 40 }, width, headroom).x).toBe(361);
+    expect(lensCenter({ x: 300, y: 40 }, width, headroom).x).toBe(300);
+  });
+
+  test("a target near a wall keeps the disc whole", () => {
+    expect(lensCenter({ x: 0, y: 40 }, width, headroom).x).toBe(LENS_RADIUS);
+    expect(lensCenter({ x: width, y: 40 }, width, headroom).x).toBe(width - LENS_RADIUS);
   });
 });

@@ -1,7 +1,6 @@
 import {
   BUBBLE_RADIUS,
   canvasWidth,
-  LENS_CLEARANCE,
   LENS_RADIUS,
   LENS_ZOOM,
   PROJECTILE_RADIUS,
@@ -22,14 +21,19 @@ export interface AimView {
   /** The aim is held but disarmed: a drag off the board means it fires nothing. */
   cancelled: boolean;
   /**
-   * The finger doing the aiming, in board coordinates. Only a touch has one —
-   * and only a touch gets the landing lens, since only a finger both hides the
-   * board it points at and has no hover to inspect it with first.
+   * Whether to show the landing lens. Only a touch earns one — a finger hides
+   * the board it points at and has no hover to inspect it with first — and only
+   * once the hold has outlasted the delay the player set.
    */
-  touch: { x: number; y: number } | null;
+  lens: boolean;
+  /**
+   * Room reserved above the board for the lens, in board pixels. Zero when the
+   * lens is switched off, and the board is drawn tight to the top as before.
+   */
+  headroom: number;
 }
 
-const NO_AIM: AimView = { cancelled: false, touch: null };
+const NO_AIM: AimView = { cancelled: false, lens: false, headroom: 0 };
 
 function drawBubble(
   ctx: CanvasRenderingContext2D,
@@ -115,43 +119,16 @@ interface Point {
 }
 
 /**
- * Where to hang the lens: over the cell the shot would fill, unless the finger
- * is already there — a lens under a fingertip shows the player their own thumb.
- * Crowded, it moves off the finger, preferring the side its target is on and
- * falling back to straight up or straight down the board. Always far enough
- * inside the playfield to be drawn whole.
+ * Where to hang the lens: in the strip above the board, over the column its
+ * target sits in. Out there it covers nothing — not the pack it is magnifying,
+ * not the finger holding the aim — so it needs to dodge neither. It follows the
+ * target sideways, kept far enough in that the disc is always drawn whole.
  */
-export function lensCenter(
-  target: Point,
-  touch: Point | null,
-  board: { width: number; height: number },
-): Point {
-  const onBoard = (point: Point): Point => ({
-    x: Math.min(Math.max(point.x, LENS_RADIUS), board.width - LENS_RADIUS),
-    y: Math.min(Math.max(point.y, LENS_RADIUS), board.height - LENS_RADIUS),
-  });
-  if (!touch) return onBoard(target);
-
-  const clear = LENS_RADIUS + LENS_CLEARANCE;
-  const reach = Math.hypot(target.x - touch.x, target.y - touch.y);
-  // A finger exactly on the target has no side to be pushed to; up the board is
-  // where the room is.
-  const step = {
-    x: reach > 0 ? (target.x - touch.x) / reach : 0,
-    y: reach > 0 ? (target.y - touch.y) / reach : -1,
+export function lensCenter(target: Point, width: number, headroom: number): Point {
+  return {
+    x: Math.min(Math.max(target.x, LENS_RADIUS), width - LENS_RADIUS),
+    y: -headroom / 2,
   };
-
-  const candidates: Point[] = [
-    target,
-    { x: touch.x + step.x * clear, y: touch.y + step.y * clear },
-    { x: touch.x, y: touch.y - clear },
-    { x: touch.x, y: touch.y + clear },
-  ];
-  for (const candidate of candidates) {
-    const placed = onBoard(candidate);
-    if (Math.hypot(placed.x - touch.x, placed.y - touch.y) >= clear) return placed;
-  }
-  return onBoard(candidates[1]!);
 }
 
 /**
@@ -163,27 +140,25 @@ function drawLens(
   ctx: CanvasRenderingContext2D,
   state: GameState,
   target: Point,
-  touch: Point | null,
+  headroom: number,
 ): void {
-  const at = lensCenter(target, touch, state);
+  const at = lensCenter(target, canvasWidth(state.difficulty.cols), headroom);
 
-  // Ring the cell on the board too, and tie it to the lens when the finger has
-  // pushed the two apart — the ring is the answer, the lens is the close-up.
+  // Ring the cell itself and run a line up to the lens: the ring is the answer,
+  // the lens overhead is the close-up of it.
   ctx.save();
-  ctx.setLineDash([3, 5]);
   ctx.lineWidth = 2;
-  ctx.strokeStyle = "rgba(255,255,255,0.55)";
+  ctx.strokeStyle = "rgba(255,255,255,0.3)";
+  ctx.beginPath();
+  ctx.moveTo(target.x, target.y);
+  ctx.lineTo(at.x, at.y);
+  ctx.stroke();
+
+  ctx.setLineDash([3, 5]);
+  ctx.strokeStyle = "rgba(255,255,255,0.6)";
   ctx.beginPath();
   ctx.arc(target.x, target.y, BUBBLE_RADIUS - 1, 0, Math.PI * 2);
   ctx.stroke();
-
-  if (Math.hypot(at.x - target.x, at.y - target.y) > LENS_RADIUS) {
-    ctx.strokeStyle = "rgba(255,255,255,0.3)";
-    ctx.beginPath();
-    ctx.moveTo(target.x, target.y);
-    ctx.lineTo(at.x, at.y);
-    ctx.stroke();
-  }
   ctx.restore();
 
   ctx.save();
@@ -342,9 +317,18 @@ export function render(
   state: GameState,
   view: AimView = NO_AIM,
 ): void {
-  const { cancelled } = view;
+  const { cancelled, headroom } = view;
   const canvas = canvasWidth(state.difficulty.cols);
-  ctx.clearRect(0, 0, canvas, state.height);
+
+  // The board is drawn in its own coordinates throughout, so the strip kept for
+  // the lens is simply the band above them: y from -headroom to 0.
+  ctx.save();
+  ctx.translate(0, headroom);
+  ctx.clearRect(0, -headroom, canvas, state.height + headroom);
+
+  // Quieter than the playfield, so the strip reads as being outside the game.
+  ctx.fillStyle = "#080b18";
+  ctx.fillRect(0, -headroom, canvas, headroom);
 
   const sky = ctx.createLinearGradient(0, 0, 0, state.height);
   sky.addColorStop(0, "#141a33");
@@ -420,11 +404,11 @@ export function render(
     drawBubble(ctx, state.launcher.x, state.launcher.y, state.current);
   }
 
-  if (state.status === "aiming" && view.touch && !cancelled) {
+  if (state.status === "aiming" && view.lens && !cancelled) {
     const landing = predictLanding(state);
     // No landing at all is the shot that loses the board; there is nothing to
     // show, and the guide already runs into the pack.
-    if (landing) drawLens(ctx, state, cellCenter(landing.row, landing.col), view.touch);
+    if (landing) drawLens(ctx, state, cellCenter(landing.row, landing.col), headroom);
   }
 
   drawPalette(ctx, state);
@@ -440,7 +424,7 @@ export function render(
 
   if (state.status === "won" || state.status === "lost") {
     ctx.fillStyle = "rgba(5,7,17,0.82)";
-    ctx.fillRect(0, 0, canvas, state.height);
+    ctx.fillRect(0, -headroom, canvas, state.height + headroom);
     ctx.textAlign = "center";
     ctx.fillStyle = "#fff";
     ctx.font = "700 34px system-ui, sans-serif";
@@ -458,6 +442,8 @@ export function render(
     );
     ctx.fillText("Click or press R to play again", canvas / 2, state.height / 2 + 48);
   }
+
+  ctx.restore();
 }
 
 /** Frames the projectile speed constant for callers that want a stable dt cap. */

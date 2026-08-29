@@ -13,9 +13,11 @@ bun run dev
 Then open the printed URL. Move the pointer to aim; press or touch the board to
 take aim and lift to shoot — dragging off the bottom of the board first cancels
 the shot. `R` restarts. A screen too small for the board scales the whole thing
-down to fit, so the board keeps its shape wherever it is played. A finger also gets a lens over
-the cell its shot would fill — it magnifies the landing even when the aim guide
-stops well short of it.
+down to fit, so the board keeps its shape wherever it is played. A finger also gets a lens in the strip
+above the board, magnifying the cell its shot would fill even when the aim guide
+stops well short of it. The lens can be switched off, or made to wait out a hold
+of up to two seconds, from the settings above the board; the strip is only kept
+on a device that can be touched.
 
 ## How it plays
 
@@ -87,6 +89,7 @@ served from a domain root or a `/<repo>/` subpath.
 | `src/game/render.ts` | Canvas drawing and the aim guide |
 | `src/game/aiming.ts` | Press-and-hold aiming: what a release fires, what cancels it |
 | `src/game/layout.ts` | Scaling the board down to fit the screen it is drawn on |
+| `src/game/settings.ts` | The landing lens setting: on or off, and how long a hold it waits |
 | `src/game/scores.ts` | Top-five table and its local-storage persistence |
 | `src/test/` | `bun test` suites over the pure game logic |
 

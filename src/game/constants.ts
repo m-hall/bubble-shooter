@@ -94,15 +94,20 @@ export const COLORS = [
 export type BubbleColor = (typeof COLORS)[number];
 
 /**
- * The lens a touch gets while aiming: a magnified disc of the board around the
- * cell the shot would fill. A finger has no hover and covers what it points at,
- * and at phone size a bubble is a few pixels across, so the shot is aimed at
- * something the player cannot quite see. The lens keeps this far clear of the
- * finger; the finger's own width is most of that.
+ * The lens a touch gets while aiming: a magnified disc of the cell the shot
+ * would fill, drawn in a strip above the board. A finger has no hover and
+ * covers what it points at, and at phone size a bubble is a few pixels across,
+ * so the shot is aimed at something the player cannot quite see.
  */
 export const LENS_RADIUS = 96;
 export const LENS_ZOOM = 2.2;
-export const LENS_CLEARANCE = 34;
+/**
+ * Room kept above the board for the lens to sit in, so it magnifies the landing
+ * without covering the pack around it. Reserved for as long as the lens is
+ * switched on, whether or not one is showing — a strip that came and went would
+ * resize the board mid-aim.
+ */
+export const LENS_HEADROOM = LENS_RADIUS * 2 + 24;
 
 /** Same-colour bubbles that must touch for the cluster to pop. */
 export const MATCH_SIZE = 3;

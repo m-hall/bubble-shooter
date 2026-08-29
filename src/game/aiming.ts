@@ -16,13 +16,15 @@ export interface AimHold {
   restarting: boolean;
   /** The pointer has strayed below the board: lifting now fires nothing. */
   cancelled: boolean;
+  /** When the pointer went down, in milliseconds on the caller's clock. */
+  began: number;
 }
 
 /** What lifting the pointer should do. */
 export type AimRelease = "shoot" | "restart" | "none";
 
-export function beginHold(pointerId: number, finished: boolean): AimHold {
-  return { pointerId, restarting: finished, cancelled: false };
+export function beginHold(pointerId: number, finished: boolean, now: number): AimHold {
+  return { pointerId, restarting: finished, cancelled: false, began: now };
 }
 
 /** Below the bottom edge of the board — the far side of everything playable. */
@@ -38,6 +40,16 @@ export function belowBoard(y: number, height: number): boolean {
 export function trackHold(hold: AimHold, y: number, height: number): AimHold {
   if (hold.cancelled || !belowBoard(y, height)) return hold;
   return { ...hold, cancelled: true };
+}
+
+/**
+ * Whether the hold has lingered long enough to earn the lens. A delay of zero
+ * shows it the moment the finger lands; anything longer keeps it off an aim the
+ * player takes straight away, and it stays up for the rest of the hold once it
+ * has appeared rather than blinking as the aim moves.
+ */
+export function lensDue(hold: AimHold, now: number, delay: number): boolean {
+  return !hold.cancelled && now - hold.began >= delay * 1000;
 }
 
 export function releaseHold(hold: AimHold): AimRelease {
