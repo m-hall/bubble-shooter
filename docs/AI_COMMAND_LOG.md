@@ -28,6 +28,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 | 21 | 2026-08-27 | m-hall <github@mhall.ca> | claude-opus-5 | `4876140` | [Add one column to every difficulty](#21) |
 | 22 | 2026-08-27 | m-hall <github@mhall.ca> | claude-opus-5 | `8472ee5` | [Add a half column instead, so row shifts stop dropping bubbles](#22) |
 | 23 | 2026-08-27 | m-hall <github@mhall.ca> | claude-opus-5 | `8472ee5` | [Same instruction, corrected to "odd row" — same commit](#23) |
+| 24 | 2026-08-29 | Claude <noreply@anthropic.com> | claude-opus-5 | `316a692` | [Hold to aim, shoot on release, cancel below the board](#24) |
 
 ## Full prompts
 
@@ -132,3 +133,7 @@ See [AGENTS.md](../AGENTS.md) for how and when to add an entry.
 ### 23
 
 > instead add a 1/2 column, right now when a new row is added, a bubble in each odd row can be removed as it lies partially out of the game board
+
+### 24
+
+> Can you improve the touch screen behaviour? While a touch is in progress, the aim should continue without shooting the ball until the touch is complete. If the player moves the direction below the bottom of the board then the touch is cancelled
